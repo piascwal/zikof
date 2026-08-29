@@ -5,9 +5,16 @@ import { IntervalStrip } from '../components/theory/IntervalStrip'
 import { noteName, intervalLabel, pc } from '../lib/music/notes'
 import { CHORD_QUALITIES } from '../lib/music/chordTypes'
 import { SCALE_MODES } from '../lib/music/scales'
-import { INTERVALS, formatStep } from '../lib/music/theory'
+import { INTERVALS, MAJOR_SCALE_DEGREES, formatStep } from '../lib/music/theory'
+import { TRIAD_QUALITIES } from '../lib/music/triads'
 import { getAudioContext, pluckNote } from '../lib/audio/engine'
 import { useAppSettings } from '../context/AppSettings'
+
+const QUALITY_LABEL: Record<'maj' | 'min' | 'dim', string> = {
+  maj: 'Majeur',
+  min: 'Mineur',
+  dim: 'Diminué',
+}
 
 const ROOT_MIDI_BASE = 60 // C4
 
@@ -135,6 +142,40 @@ export default function TheoryPage() {
               <IntervalStrip root={root} intervals={m.intervals} naming={naming} />
             </div>
           ))}
+        </div>
+
+        <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
+          Degrés de la gamme majeure
+        </h2>
+        <p className="mb-2.5 text-[12px] text-text-muted">
+          En empilant des tierces sur chaque note de la gamme majeure, on obtient un accord par degré —
+          la base de toutes les progressions (ex. I – IV – V).
+        </p>
+        <div className="mb-6 divide-y divide-border rounded-lg border border-border bg-surface">
+          {MAJOR_SCALE_DEGREES.map((d) => {
+            const degreeRoot = pc(root + d.semitones)
+            const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
+            return (
+              <div key={d.roman} className="flex items-center gap-3 px-3.5 py-2.5">
+                <span className="flex h-8 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[12px] font-semibold text-text">
+                  {d.roman}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12.5px] font-medium text-text">
+                    {d.frenchName} · {noteName(degreeRoot, naming)}
+                    {triad.symbol}
+                  </p>
+                  <p className="text-[10.5px] text-text-faint">{QUALITY_LABEL[d.quality]}</p>
+                </div>
+                <button
+                  onClick={() => playIntervals(degreeRoot, triad.intervals, false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
+                >
+                  <Play size={13} fill="currentColor" />
+                </button>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>

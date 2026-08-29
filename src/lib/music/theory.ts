@@ -34,3 +34,21 @@ export function stepsBetween(intervals: number[]): string[] {
   }
   return steps
 }
+
+export interface ScaleDegree {
+  roman: string
+  frenchName: string
+  semitones: number
+  quality: 'maj' | 'min' | 'dim'
+}
+
+/** Harmonisation de la gamme majeure : la triade obtenue en empilant des tierces sur chaque degré. */
+export const MAJOR_SCALE_DEGREES: ScaleDegree[] = [
+  { roman: 'I', frenchName: 'Tonique', semitones: 0, quality: 'maj' },
+  { roman: 'ii', frenchName: 'Sus-tonique', semitones: 2, quality: 'min' },
+  { roman: 'iii', frenchName: 'Médiante', semitones: 4, quality: 'min' },
+  { roman: 'IV', frenchName: 'Sous-dominante', semitones: 5, quality: 'maj' },
+  { roman: 'V', frenchName: 'Dominante', semitones: 7, quality: 'maj' },
+  { roman: 'vi', frenchName: 'Sus-dominante', semitones: 9, quality: 'min' },
+  { roman: 'vii°', frenchName: 'Sensible', semitones: 11, quality: 'dim' },
+]
