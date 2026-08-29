@@ -1,0 +1,46 @@
+import { getAudioContext } from './engine'
+
+const LOOKAHEAD_MS = 25
+const SCHEDULE_AHEAD_S = 0.12
+
+/** Generic look-ahead step scheduler (Web Audio "tale of two clocks" pattern). */
+export class BeatScheduler {
+  bpm = 100
+  totalSteps = 4
+  /** Steps per quarter-note beat: 1 = quarter notes, 2 = eighth notes. */
+  subdivision = 1
+  onStep: ((step: number, time: number) => void) | null = null
+
+  private timerId: number | null = null
+  private nextStepTime = 0
+  private currentStep = 0
+
+  get running() {
+    return this.timerId !== null
+  }
+
+  start(): void {
+    if (this.running) return
+    const ac = getAudioContext()
+    this.currentStep = 0
+    this.nextStepTime = ac.currentTime + 0.05
+    this.timerId = window.setInterval(() => this.scheduler(), LOOKAHEAD_MS)
+  }
+
+  stop(): void {
+    if (this.timerId !== null) {
+      window.clearInterval(this.timerId)
+      this.timerId = null
+    }
+  }
+
+  private scheduler(): void {
+    const ac = getAudioContext()
+    while (this.nextStepTime < ac.currentTime + SCHEDULE_AHEAD_S) {
+      this.onStep?.(this.currentStep, this.nextStepTime)
+      const secondsPerStep = 60 / this.bpm / this.subdivision
+      this.nextStepTime += secondsPerStep
+      this.currentStep = (this.currentStep + 1) % this.totalSteps
+    }
+  }
+}
