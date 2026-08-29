@@ -1,4 +1,3 @@
-import { STRING_LABELS } from '../../lib/music/notes'
 import { COLS_PER_MEASURE, type CellValue, type Measure } from '../../lib/tab/types'
 
 const COL_W = 24
@@ -12,22 +11,25 @@ export interface Selection {
 
 export function TabGrid({
   measures,
+  stringLabels,
   selected,
   onSelect,
   playhead,
 }: {
   measures: Measure[]
+  stringLabels: string[]
   selected: Selection | null
   onSelect: (s: Selection) => void
   playhead: { measure: number; col: number } | null
 }) {
-  const gridH = ROW_H * 6
+  const numStrings = stringLabels.length
+  const gridH = ROW_H * numStrings
 
   return (
     <div className="w-full overflow-x-auto">
       <div className="flex">
         <div className="sticky left-0 z-20 flex shrink-0 flex-col bg-bg pr-2" style={{ width: 22 }}>
-          {STRING_LABELS.slice().reverse().map((label, i) => (
+          {stringLabels.slice().reverse().map((label, i) => (
             <div
               key={i}
               className="flex items-center justify-center text-[10px] font-medium text-text-faint"
@@ -54,8 +56,8 @@ export function TabGrid({
                 />
               )}
 
-              {Array.from({ length: 6 }, (_, rowIdx) => {
-                const stringIndex = 5 - rowIdx
+              {Array.from({ length: numStrings }, (_, rowIdx) => {
+                const stringIndex = numStrings - 1 - rowIdx
                 return (
                   <div key={rowIdx} className="relative" style={{ height: ROW_H }}>
                     <div className="absolute inset-x-0 top-1/2 h-px bg-string" />

@@ -1,7 +1,7 @@
 import { pc, type PitchClass } from './notes'
 
 export type FretValue = number | 'x'
-export type Frets = FretValue[] // length 6, index 0 = low E ... index 5 = high e
+export type Frets = FretValue[] // index 0 = topmost string in tab/diagram ... index N-1 = bottom
 
 export interface ChordVoicing {
   id: string
@@ -14,70 +14,83 @@ export interface ChordVoicing {
 }
 
 interface ShapeTemplate {
-  family: 'E' | 'A' | 'D' | 'C' | 'G'
+  family: string
   quality: string
   naturalRoot: PitchClass
   frets: Frets
 }
 
-const FAMILY_LABEL: Record<ShapeTemplate['family'], string> = {
-  E: 'Forme Mi',
-  A: 'Forme La',
-  D: 'Forme Ré',
-  C: 'Forme Do',
-  G: 'Forme Sol',
-}
-
-// Hand-verified CAGED templates, expressed at their natural (open) root position.
-const SHAPE_TEMPLATES: ShapeTemplate[] = [
+// Hand-verified CAGED templates (guitar), expressed at their natural (open) root position.
+const GUITAR_SHAPE_TEMPLATES: ShapeTemplate[] = [
   // --- E shape (natural root E, pc 4) ---
-  { family: 'E', quality: 'maj', naturalRoot: 4, frets: [0, 2, 2, 1, 0, 0] },
-  { family: 'E', quality: 'min', naturalRoot: 4, frets: [0, 2, 2, 0, 0, 0] },
-  { family: 'E', quality: '7', naturalRoot: 4, frets: [0, 2, 0, 1, 0, 0] },
-  { family: 'E', quality: 'm7', naturalRoot: 4, frets: [0, 2, 0, 0, 0, 0] },
-  { family: 'E', quality: 'maj7', naturalRoot: 4, frets: [0, 2, 1, 1, 0, 0] },
-  { family: 'E', quality: '6', naturalRoot: 4, frets: [0, 2, 2, 1, 2, 0] },
-  { family: 'E', quality: 'm6', naturalRoot: 4, frets: [0, 2, 2, 0, 2, 0] },
-  { family: 'E', quality: 'sus2', naturalRoot: 4, frets: [0, 2, 4, 4, 0, 0] },
-  { family: 'E', quality: 'sus4', naturalRoot: 4, frets: [0, 2, 2, 2, 0, 0] },
+  { family: 'Forme Mi', quality: 'maj', naturalRoot: 4, frets: [0, 2, 2, 1, 0, 0] },
+  { family: 'Forme Mi', quality: 'min', naturalRoot: 4, frets: [0, 2, 2, 0, 0, 0] },
+  { family: 'Forme Mi', quality: '7', naturalRoot: 4, frets: [0, 2, 0, 1, 0, 0] },
+  { family: 'Forme Mi', quality: 'm7', naturalRoot: 4, frets: [0, 2, 0, 0, 0, 0] },
+  { family: 'Forme Mi', quality: 'maj7', naturalRoot: 4, frets: [0, 2, 1, 1, 0, 0] },
+  { family: 'Forme Mi', quality: '6', naturalRoot: 4, frets: [0, 2, 2, 1, 2, 0] },
+  { family: 'Forme Mi', quality: 'm6', naturalRoot: 4, frets: [0, 2, 2, 0, 2, 0] },
+  { family: 'Forme Mi', quality: 'sus2', naturalRoot: 4, frets: [0, 2, 4, 4, 0, 0] },
+  { family: 'Forme Mi', quality: 'sus4', naturalRoot: 4, frets: [0, 2, 2, 2, 0, 0] },
 
   // --- A shape (natural root A, pc 9) ---
-  { family: 'A', quality: 'maj', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 0] },
-  { family: 'A', quality: 'min', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 0] },
-  { family: 'A', quality: '7', naturalRoot: 9, frets: ['x', 0, 2, 0, 2, 0] },
-  { family: 'A', quality: 'm7', naturalRoot: 9, frets: ['x', 0, 2, 0, 1, 0] },
-  { family: 'A', quality: 'maj7', naturalRoot: 9, frets: ['x', 0, 2, 1, 2, 0] },
-  { family: 'A', quality: '6', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 2] },
-  { family: 'A', quality: 'm6', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 2] },
-  { family: 'A', quality: 'sus2', naturalRoot: 9, frets: ['x', 0, 2, 2, 0, 0] },
-  { family: 'A', quality: 'sus4', naturalRoot: 9, frets: ['x', 0, 2, 2, 3, 0] },
+  { family: 'Forme La', quality: 'maj', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 0] },
+  { family: 'Forme La', quality: 'min', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 0] },
+  { family: 'Forme La', quality: '7', naturalRoot: 9, frets: ['x', 0, 2, 0, 2, 0] },
+  { family: 'Forme La', quality: 'm7', naturalRoot: 9, frets: ['x', 0, 2, 0, 1, 0] },
+  { family: 'Forme La', quality: 'maj7', naturalRoot: 9, frets: ['x', 0, 2, 1, 2, 0] },
+  { family: 'Forme La', quality: '6', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 2] },
+  { family: 'Forme La', quality: 'm6', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 2] },
+  { family: 'Forme La', quality: 'sus2', naturalRoot: 9, frets: ['x', 0, 2, 2, 0, 0] },
+  { family: 'Forme La', quality: 'sus4', naturalRoot: 9, frets: ['x', 0, 2, 2, 3, 0] },
 
   // --- D shape (natural root D, pc 2) ---
-  { family: 'D', quality: 'maj', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 2] },
-  { family: 'D', quality: 'min', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 1] },
-  { family: 'D', quality: '7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 2] },
-  { family: 'D', quality: 'm7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 1] },
-  { family: 'D', quality: 'maj7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 2, 2] },
-  { family: 'D', quality: '6', naturalRoot: 2, frets: ['x', 'x', 0, 2, 0, 2] },
-  { family: 'D', quality: 'sus2', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 0] },
-  { family: 'D', quality: 'sus4', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 3] },
+  { family: 'Forme Ré', quality: 'maj', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 2] },
+  { family: 'Forme Ré', quality: 'min', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 1] },
+  { family: 'Forme Ré', quality: '7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 2] },
+  { family: 'Forme Ré', quality: 'm7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 1] },
+  { family: 'Forme Ré', quality: 'maj7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 2, 2] },
+  { family: 'Forme Ré', quality: '6', naturalRoot: 2, frets: ['x', 'x', 0, 2, 0, 2] },
+  { family: 'Forme Ré', quality: 'sus2', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 0] },
+  { family: 'Forme Ré', quality: 'sus4', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 3] },
 
   // --- C shape (natural root C, pc 0) ---
-  { family: 'C', quality: 'maj', naturalRoot: 0, frets: ['x', 3, 2, 0, 1, 0] },
-  { family: 'C', quality: '7', naturalRoot: 0, frets: ['x', 3, 2, 3, 1, 0] },
-  { family: 'C', quality: 'maj7', naturalRoot: 0, frets: ['x', 3, 2, 0, 0, 0] },
-  { family: 'C', quality: '6', naturalRoot: 0, frets: ['x', 3, 2, 2, 1, 0] },
-  { family: 'C', quality: 'sus2', naturalRoot: 0, frets: ['x', 3, 0, 0, 3, 3] },
-  { family: 'C', quality: 'sus4', naturalRoot: 0, frets: ['x', 3, 3, 0, 1, 1] },
+  { family: 'Forme Do', quality: 'maj', naturalRoot: 0, frets: ['x', 3, 2, 0, 1, 0] },
+  { family: 'Forme Do', quality: '7', naturalRoot: 0, frets: ['x', 3, 2, 3, 1, 0] },
+  { family: 'Forme Do', quality: 'maj7', naturalRoot: 0, frets: ['x', 3, 2, 0, 0, 0] },
+  { family: 'Forme Do', quality: '6', naturalRoot: 0, frets: ['x', 3, 2, 2, 1, 0] },
+  { family: 'Forme Do', quality: 'sus2', naturalRoot: 0, frets: ['x', 3, 0, 0, 3, 3] },
+  { family: 'Forme Do', quality: 'sus4', naturalRoot: 0, frets: ['x', 3, 3, 0, 1, 1] },
 
   // --- G shape (natural root G, pc 7) ---
-  { family: 'G', quality: 'maj', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 3] },
-  { family: 'G', quality: '7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 1] },
-  { family: 'G', quality: 'maj7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 2] },
-  { family: 'G', quality: '6', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 0] },
-  { family: 'G', quality: 'sus2', naturalRoot: 7, frets: [3, 0, 0, 0, 3, 3] },
-  { family: 'G', quality: 'sus4', naturalRoot: 7, frets: [3, 3, 0, 0, 1, 3] },
+  { family: 'Forme Sol', quality: 'maj', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 3] },
+  { family: 'Forme Sol', quality: '7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 1] },
+  { family: 'Forme Sol', quality: 'maj7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 2] },
+  { family: 'Forme Sol', quality: '6', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 0] },
+  { family: 'Forme Sol', quality: 'sus2', naturalRoot: 7, frets: [3, 0, 0, 0, 3, 3] },
+  { family: 'Forme Sol', quality: 'sus4', naturalRoot: 7, frets: [3, 3, 0, 0, 1, 3] },
 ]
+
+// Hand-verified ukulele templates (GCEA), expressed at their natural (open) root position.
+// Strings, index 0..3: G, C, E, A.
+const UKULELE_SHAPE_TEMPLATES: ShapeTemplate[] = [
+  // --- "Do" shape (natural root C, pc 0) ---
+  { family: 'Forme Do', quality: 'maj', naturalRoot: 0, frets: [0, 0, 0, 3] },
+  { family: 'Forme Do', quality: 'min', naturalRoot: 0, frets: [0, 3, 3, 3] },
+  { family: 'Forme Do', quality: '7', naturalRoot: 0, frets: [0, 0, 0, 1] },
+  { family: 'Forme Do', quality: 'maj7', naturalRoot: 0, frets: [0, 0, 0, 2] },
+
+  // --- "La" shape (natural root A, pc 9) ---
+  { family: 'Forme La', quality: 'maj', naturalRoot: 9, frets: [2, 1, 0, 0] },
+  { family: 'Forme La', quality: 'min', naturalRoot: 9, frets: [2, 0, 0, 0] },
+  { family: 'Forme La', quality: '7', naturalRoot: 9, frets: [0, 1, 0, 0] },
+  { family: 'Forme La', quality: 'maj7', naturalRoot: 9, frets: [1, 1, 0, 0] },
+]
+
+const TEMPLATES_BY_INSTRUMENT: Record<string, ShapeTemplate[]> = {
+  guitar: GUITAR_SHAPE_TEMPLATES,
+  ukulele: UKULELE_SHAPE_TEMPLATES,
+}
 
 function transpose(template: ShapeTemplate, root: PitchClass, octaveUp: boolean): ChordVoicing | null {
   const shift = pc(root - template.naturalRoot) + (octaveUp ? 12 : 0)
@@ -104,14 +117,15 @@ function transpose(template: ShapeTemplate, root: PitchClass, octaveUp: boolean)
     quality: template.quality,
     frets,
     baseFret,
-    shapeName: FAMILY_LABEL[template.family],
+    shapeName: template.family,
     barre,
   }
 }
 
-export function getShapeVoicings(root: PitchClass, quality: string): ChordVoicing[] {
+export function getShapeVoicings(instrumentId: string, root: PitchClass, quality: string): ChordVoicing[] {
+  const templates = TEMPLATES_BY_INSTRUMENT[instrumentId] ?? []
   const out: ChordVoicing[] = []
-  for (const t of SHAPE_TEMPLATES) {
+  for (const t of templates) {
     if (t.quality !== quality) continue
     const base = transpose(t, root, false)
     if (base) out.push(base)

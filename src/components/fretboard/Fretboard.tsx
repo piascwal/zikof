@@ -1,5 +1,3 @@
-import { STRING_LABELS } from '../../lib/music/notes'
-
 export interface FretboardNote {
   stringIndex: number
   fret: number
@@ -14,16 +12,18 @@ export function Fretboard({
   startFret,
   endFret,
   notes,
+  stringLabels,
   onNoteClick,
   activeNoteKey,
 }: {
   startFret: number
   endFret: number
   notes: FretboardNote[]
+  stringLabels: string[]
   onNoteClick?: (n: FretboardNote) => void
   activeNoteKey?: string
 }) {
-  const NUM_STRINGS = 6
+  const NUM_STRINGS = stringLabels.length
   const fretCount = endFret - startFret + 1
   const fretW = 56
   const padX = 28
@@ -94,7 +94,7 @@ export function Fretboard({
         ))}
 
         {/* string labels */}
-        {STRING_LABELS.map((label, i) => (
+        {stringLabels.map((label, i) => (
           <text
             key={i}
             x={padX - 12}

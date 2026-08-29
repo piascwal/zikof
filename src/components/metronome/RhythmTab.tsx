@@ -1,22 +1,25 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Play, Pause, Minus, Plus } from 'lucide-react'
-import { PageHeader } from '../components/layout/PageHeader'
-import { RHYTHM_PATTERNS, DEMO_CHORD_FRETS } from '../lib/music/rhythms'
-import { useStrumPattern } from '../hooks/useStrumPattern'
+import { RHYTHM_PATTERNS } from '../../lib/music/rhythms'
+import { useStrumPattern } from '../../hooks/useStrumPattern'
+import { useAppSettings } from '../../context/AppSettings'
 
-export default function RhythmsPage() {
+export function RhythmTab() {
+  const { instrument } = useAppSettings()
   const [patternId, setPatternId] = useState(RHYTHM_PATTERNS[0].id)
   const [bpm, setBpm] = useState(90)
   const pattern = RHYTHM_PATTERNS.find((p) => p.id === patternId)!
-  const { playing, currentStep, toggle } = useStrumPattern(bpm, pattern, DEMO_CHORD_FRETS)
+  const { playing, currentStep, toggle } = useStrumPattern(bpm, pattern, instrument.demoChordFrets, instrument.tuning)
 
   function clampBpm(v: number) {
     setBpm(Math.min(220, Math.max(40, v)))
   }
 
   return (
-    <div className="flex flex-col">
-      <PageHeader title="Rythmiques" subtitle="Démo sur un accord de Mi mineur" />
+    <div className="flex flex-1 flex-col">
+      <p className="px-4 pt-3 text-[12px] text-text-muted landscape:px-5">
+        Démo sur un accord ouvert de {instrument.label.toLowerCase()}
+      </p>
 
       <div className="flex-1 overflow-y-auto px-4 py-4 landscape:px-5">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 landscape:grid-cols-4">

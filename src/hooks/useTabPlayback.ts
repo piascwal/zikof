@@ -3,8 +3,9 @@ import { BeatScheduler } from '../lib/audio/metronome'
 import { getAudioContext, pluckNote, playClick } from '../lib/audio/engine'
 import { fretMidi } from '../lib/music/notes'
 import { COLS_PER_MEASURE, type Measure } from '../lib/tab/types'
+import type { Instrument } from '../lib/instruments/types'
 
-export function useTabPlayback(bpm: number, measures: Measure[], metronomeOn: boolean) {
+export function useTabPlayback(instrument: Instrument, bpm: number, measures: Measure[], metronomeOn: boolean) {
   const engineRef = useRef<BeatScheduler | null>(null)
   if (engineRef.current === null) {
     engineRef.current = new BeatScheduler()
@@ -17,12 +18,16 @@ export function useTabPlayback(bpm: number, measures: Measure[], metronomeOn: bo
 
   const measuresRef = useRef(measures)
   const metronomeOnRef = useRef(metronomeOn)
+  const instrumentRef = useRef(instrument)
   useEffect(() => {
     measuresRef.current = measures
   }, [measures])
   useEffect(() => {
     metronomeOnRef.current = metronomeOn
   }, [metronomeOn])
+  useEffect(() => {
+    instrumentRef.current = instrument
+  }, [instrument])
 
   useEffect(() => {
     engine.onStep = (step, time) => {
@@ -36,10 +41,11 @@ export function useTabPlayback(bpm: number, measures: Measure[], metronomeOn: bo
       }
 
       if (measure) {
+        const tuning = instrumentRef.current.tuning
         for (let s = 0; s < measure.cells.length; s++) {
           const v = measure.cells[s][col]
           if (typeof v === 'number') {
-            pluckNote(fretMidi(s, v), time, 1.0, 0.72)
+            pluckNote(fretMidi(tuning, s, v), time, 1.0, 0.72)
           }
         }
       }

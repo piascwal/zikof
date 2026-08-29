@@ -1,16 +1,22 @@
-import type { ChordVoicing } from '../../lib/music/chordShapes'
+import type { Frets } from '../../lib/music/chordShapes'
 
-const NUM_STRINGS = 6
 const NUM_ROWS = 4
+
+export interface DiagramData {
+  frets: Frets
+  baseFret: number
+  barre?: { fret: number; from: number; to: number }
+}
 
 export function ChordDiagram({
   voicing,
   size = 'md',
 }: {
-  voicing: ChordVoicing
+  voicing: DiagramData
   size?: 'sm' | 'md' | 'lg'
 }) {
-  const W = 132
+  const NUM_STRINGS = voicing.frets.length
+  const W = 24 + NUM_STRINGS * 18
   const padTop = 22
   const padBottom = 10
   const padSide = 12

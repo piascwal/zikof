@@ -2,21 +2,23 @@ import { useMemo, useState } from 'react'
 import { Play } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { ChordDiagram } from '../components/fretboard/ChordDiagram'
-import { NOTE_NAMES, fretMidi } from '../lib/music/notes'
+import { fretMidi, noteName } from '../lib/music/notes'
 import { CHORD_QUALITIES, chordLabel, chordToneNames, getVoicings } from '../lib/music/chords'
 import { playChordMidis } from '../lib/audio/engine'
+import { useAppSettings } from '../context/AppSettings'
 
 export default function ChordsPage() {
+  const { instrument, naming } = useAppSettings()
   const [root, setRoot] = useState(0)
   const [quality, setQuality] = useState('maj')
 
-  const voicings = useMemo(() => getVoicings(root, quality), [root, quality])
-  const tones = useMemo(() => chordToneNames(root, quality), [root, quality])
-  const label = chordLabel(root, quality)
+  const voicings = useMemo(() => getVoicings(instrument, root, quality), [instrument, root, quality])
+  const tones = useMemo(() => chordToneNames(root, quality, naming), [root, quality, naming])
+  const label = chordLabel(root, quality, naming)
 
   function play(frets: (number | 'x')[]) {
     const midis = frets
-      .map((f, i) => (f === 'x' ? null : fretMidi(i, f as number)))
+      .map((f, i) => (f === 'x' ? null : fretMidi(instrument.tuning, i, f as number)))
       .filter((m): m is number => m !== null)
     playChordMidis(midis)
   }
@@ -26,10 +28,10 @@ export default function ChordsPage() {
       <PageHeader title="Accords" subtitle={`${label} · ${tones.join(' – ')}`} />
 
       <div className="border-b border-border px-4 py-3 landscape:px-5">
-        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
-          {NOTE_NAMES.map((name, i) => (
+        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-12">
+          {Array.from({ length: 12 }, (_, i) => (
             <button
-              key={name}
+              key={i}
               onClick={() => setRoot(i)}
               className={[
                 'rounded-md py-2 text-[13px] font-medium transition-colors',
@@ -38,7 +40,7 @@ export default function ChordsPage() {
                   : 'bg-surface-2 text-text-muted hover:bg-surface-3',
               ].join(' ')}
             >
-              {name}
+              {noteName(i, naming)}
             </button>
           ))}
         </div>
@@ -56,7 +58,7 @@ export default function ChordsPage() {
                   : 'bg-surface-2 text-text-muted hover:bg-surface-3',
               ].join(' ')}
             >
-              {NOTE_NAMES[root]}
+              {noteName(root, naming)}
               {q.symbol}
             </button>
           ))}

@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { Grid3x3, AudioWaveform, ListMusic, Activity, Timer } from 'lucide-react'
+import { Grid3x3, AudioWaveform, Triangle, ListMusic, BookOpen, Timer } from 'lucide-react'
 
 const items = [
   { to: '/accords', label: 'Accords', icon: Grid3x3 },
   { to: '/gammes', label: 'Gammes', icon: AudioWaveform },
-  { to: '/tablature', label: 'Tablature', icon: ListMusic },
-  { to: '/rythmes', label: 'Rythmes', icon: Activity },
+  { to: '/triades', label: 'Triades', icon: Triangle },
+  { to: '/tablature', label: 'Tab', icon: ListMusic },
+  { to: '/theorie', label: 'Théorie', icon: BookOpen },
   { to: '/metronome', label: 'Métro', icon: Timer },
 ]
 
@@ -25,14 +26,14 @@ export function NavBar() {
               to={to}
               className={({ isActive }) =>
                 [
-                  'flex flex-col items-center justify-center gap-1 py-2 landscape:py-2.5 text-[11px] font-medium transition-colors',
+                  'flex flex-col items-center justify-center gap-1 py-2 landscape:py-2.5 text-[10px] font-medium transition-colors',
                   isActive ? 'text-accent-strong' : 'text-text-faint hover:text-text-muted',
                 ].join(' ')
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={19} strokeWidth={isActive ? 2.25 : 1.75} />
+                  <Icon size={18} strokeWidth={isActive ? 2.25 : 1.75} />
                   <span className="landscape:hidden">{label}</span>
                 </>
               )}

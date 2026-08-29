@@ -17,6 +17,3 @@ export const RHYTHM_PATTERNS: RhythmPattern[] = [
   { id: 'waltz', label: 'Valse', timeSignature: '3/4', steps: ['D', '-', '-', 'D', '-', '-'] },
   { id: 'waltzroll', label: 'Valse roulée', timeSignature: '3/4', steps: ['D', '-', 'U', 'D', '-', 'U'] },
 ]
-
-/** Open E minor, low to high — used as the demonstration chord. */
-export const DEMO_CHORD_FRETS: (number | 'x')[] = [0, 2, 2, 0, 0, 0]

@@ -3,8 +3,9 @@ import { AppShell } from './components/layout/AppShell'
 import HomePage from './pages/HomePage'
 import ChordsPage from './pages/ChordsPage'
 import ScalesPage from './pages/ScalesPage'
+import TriadsPage from './pages/TriadsPage'
 import TabEditorPage from './pages/TabEditorPage'
-import RhythmsPage from './pages/RhythmsPage'
+import TheoryPage from './pages/TheoryPage'
 import MetronomePage from './pages/MetronomePage'
 
 export default function App() {
@@ -14,8 +15,9 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/accords" element={<ChordsPage />} />
         <Route path="/gammes" element={<ScalesPage />} />
+        <Route path="/triades" element={<TriadsPage />} />
         <Route path="/tablature" element={<TabEditorPage />} />
-        <Route path="/rythmes" element={<RhythmsPage />} />
+        <Route path="/theorie" element={<TheoryPage />} />
         <Route path="/metronome" element={<MetronomePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

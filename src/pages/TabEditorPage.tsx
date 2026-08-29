@@ -4,31 +4,42 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { TabGrid, type Selection } from '../components/tab/TabGrid'
 import { FretKeypad } from '../components/tab/FretKeypad'
 import { useTabPlayback } from '../hooks/useTabPlayback'
+import { useAppSettings } from '../context/AppSettings'
 import { emptyMeasure, emptyProject, COLS_PER_MEASURE, type TabProject } from '../lib/tab/types'
 
-const STORAGE_KEY = 'zikof-tab-project'
+function storageKey(instrumentId: string) {
+  return `zikof-tab-project-${instrumentId}`
+}
 
-function loadProject(): TabProject {
+function loadProject(instrumentId: string, numStrings: number): TabProject {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey(instrumentId))
     if (raw) return JSON.parse(raw) as TabProject
   } catch {
     /* ignore corrupted storage */
   }
-  return emptyProject()
+  return emptyProject(numStrings)
 }
 
 export default function TabEditorPage() {
-  const [project, setProject] = useState<TabProject>(loadProject)
+  const { instrument } = useAppSettings()
+  const [project, setProject] = useState<TabProject>(() => loadProject(instrument.id, instrument.numStrings))
   const [selected, setSelected] = useState<Selection | null>(null)
   const [draft, setDraft] = useState('')
   const [metronomeOn, setMetronomeOn] = useState(true)
 
-  const { playing, playhead, toggle } = useTabPlayback(project.bpm, project.measures, metronomeOn)
+  useEffect(() => {
+    setProject(loadProject(instrument.id, instrument.numStrings))
+    setSelected(null)
+    setDraft('')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instrument.id])
+
+  const { playing, playhead, toggle } = useTabPlayback(instrument, project.bpm, project.measures, metronomeOn)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(project))
-  }, [project])
+    localStorage.setItem(storageKey(instrument.id), JSON.stringify(project))
+  }, [instrument.id, project])
 
   function setBpm(bpm: number) {
     setProject((p) => ({ ...p, bpm: Math.min(240, Math.max(30, bpm)) }))
@@ -76,7 +87,7 @@ export default function TabEditorPage() {
   function handleMove(dir: 'left' | 'right' | 'up' | 'down') {
     if (!selected) return
     let { measure, string, col } = selected
-    if (dir === 'up') string = Math.min(5, string + 1)
+    if (dir === 'up') string = Math.min(instrument.numStrings - 1, string + 1)
     if (dir === 'down') string = Math.max(0, string - 1)
     if (dir === 'left') {
       col -= 1
@@ -100,7 +111,7 @@ export default function TabEditorPage() {
   }
 
   function addMeasure() {
-    setProject((p) => ({ ...p, measures: [...p.measures, emptyMeasure()] }))
+    setProject((p) => ({ ...p, measures: [...p.measures, emptyMeasure(instrument.numStrings)] }))
   }
 
   function removeMeasure() {
@@ -115,7 +126,7 @@ export default function TabEditorPage() {
     <div className="flex flex-col">
       <PageHeader
         title="Tablature"
-        subtitle={`${project.measures.length} mesures`}
+        subtitle={`${instrument.label} · ${project.measures.length} mesures`}
         actions={
           <button
             onClick={toggle}
@@ -158,7 +169,13 @@ export default function TabEditorPage() {
       </div>
 
       <div className="flex-1 px-4 py-6 landscape:px-5">
-        <TabGrid measures={project.measures} selected={selected} onSelect={selectCell} playhead={playhead} />
+        <TabGrid
+          measures={project.measures}
+          stringLabels={instrument.stringLabels}
+          selected={selected}
+          onSelect={selectCell}
+          playhead={playhead}
+        />
       </div>
 
       <FretKeypad

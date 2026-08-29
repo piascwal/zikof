@@ -1,22 +1,28 @@
 import { Link } from 'react-router-dom'
-import { Grid3x3, AudioWaveform, ListMusic, Activity, Timer, ChevronRight } from 'lucide-react'
+import { Grid3x3, AudioWaveform, Triangle, ListMusic, BookOpen, Timer, ChevronRight } from 'lucide-react'
+import { useAppSettings } from '../context/AppSettings'
 
 const tiles = [
   { to: '/accords', title: 'Accords', desc: 'Toutes les positions, majeurs, mineurs, renversements', icon: Grid3x3 },
   { to: '/gammes', title: 'Gammes', desc: 'Modes, pentatoniques, positions sur le manche', icon: AudioWaveform },
+  { to: '/triades', title: 'Triades', desc: 'Fondamentale, renversements, jeux de cordes', icon: Triangle },
   { to: '/tablature', title: 'Tablature', desc: 'Éditeur multi-mesures avec lecture audio', icon: ListMusic },
-  { to: '/rythmes', title: 'Rythmiques', desc: 'Patterns de gratte synchronisés au tempo', icon: Activity },
-  { to: '/metronome', title: 'Métronome', desc: 'Tempo, signature, tap tempo', icon: Timer },
+  { to: '/theorie', title: 'Théorie', desc: 'Comment se construisent accords et gammes', icon: BookOpen },
+  { to: '/metronome', title: 'Métronome', desc: 'Tempo, rythmiques, tap tempo', icon: Timer },
 ]
 
 export default function HomePage() {
+  const { instrument } = useAppSettings()
+
   return (
     <div className="flex flex-col">
-      <header className="safe-top px-5 pb-2 pt-8 landscape:pt-6">
+      <header className="px-5 pb-2 pt-8 landscape:pt-6">
         <p className="text-[12px] font-medium uppercase tracking-wider text-accent-strong">Zikof</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-text">Boîte à outils guitare</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-text">
+          Boîte à outils {instrument.label.toLowerCase()}
+        </h1>
         <p className="mt-1.5 text-[13px] text-text-muted">
-          Accords, gammes, tablatures et rythmiques — au même endroit.
+          Accords, gammes, triades, tablatures et théorie — au même endroit.
         </p>
       </header>
 

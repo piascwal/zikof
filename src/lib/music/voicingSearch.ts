@@ -1,8 +1,8 @@
-import { pc, stringPitchClass, type PitchClass } from './notes'
+import { pc, type PitchClass } from './notes'
 import type { ChordQuality } from './chordTypes'
 import type { ChordVoicing, Frets, FretValue } from './chordShapes'
+import type { Instrument } from '../instruments/types'
 
-const NUM_STRINGS = 6
 const cache = new Map<string, ChordVoicing[]>()
 
 function detectBarre(frets: Frets): ChordVoicing['barre'] {
@@ -27,6 +27,9 @@ function searchWindow(
   start: number,
   root: PitchClass,
   quality: ChordQuality,
+  tuning: number[],
+  numStrings: number,
+  minSounding: number,
 ): Frets[] {
   const allowedPc = new Set(quality.intervals.map((iv) => pc(root + iv)))
   const requiredPc = quality.intervals
@@ -34,7 +37,7 @@ function searchWindow(
     .map((iv) => pc(root + iv))
 
   const options: FretValue[][] = []
-  for (let s = 0; s < NUM_STRINGS; s++) {
+  for (let s = 0; s < numStrings; s++) {
     const opts: FretValue[] = ['x']
     if (start === 0) opts.push(0)
     const lo = Math.max(1, start)
@@ -43,14 +46,14 @@ function searchWindow(
   }
 
   const results: Frets[] = []
-  const current: FretValue[] = new Array(NUM_STRINGS).fill('x')
+  const current: FretValue[] = new Array(numStrings).fill('x')
 
   function recurse(stringIdx: number) {
-    if (stringIdx === NUM_STRINGS) {
+    if (stringIdx === numStrings) {
       const sounding = current.filter((f) => f !== 'x').length
-      if (sounding < 4) return
+      if (sounding < minSounding) return
       const pcs = current
-        .map((f, i) => (f === 'x' ? null : pc(stringPitchClass(i) + (f as number))))
+        .map((f, i) => (f === 'x' ? null : pc(tuning[i] + (f as number))))
         .filter((p): p is number => p !== null)
       if (!pcs.every((p) => allowedPc.has(p))) return
       const pcSet = new Set(pcs)
@@ -67,16 +70,18 @@ function searchWindow(
   return results
 }
 
-export function findVoicings(root: PitchClass, quality: ChordQuality, max = 4): ChordVoicing[] {
-  const key = `${root}-${quality.id}`
+export function findVoicings(instrument: Instrument, root: PitchClass, quality: ChordQuality, max = 4): ChordVoicing[] {
+  const key = `${instrument.id}-${root}-${quality.id}`
   const cached = cache.get(key)
   if (cached) return cached
 
+  const { tuning, numStrings } = instrument
+  const minSounding = numStrings <= 4 ? numStrings : numStrings - 2
   const windowStarts = [0, 2, 4, 6, 8, 10, 12]
   const seen = new Set<string>()
   const all: Frets[] = []
   for (const start of windowStarts) {
-    for (const frets of searchWindow(start, root, quality)) {
+    for (const frets of searchWindow(start, root, quality, tuning, numStrings, minSounding)) {
       const sig = frets.join(',')
       if (seen.has(sig)) continue
       seen.add(sig)

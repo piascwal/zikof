@@ -27,6 +27,12 @@
   color-scheme: dark;
 }
 
+:root[data-instrument='ukulele'] {
+  --color-accent: #c98a4f;
+  --color-accent-strong: #e3ac74;
+  --color-accent-soft: #2a2013;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;

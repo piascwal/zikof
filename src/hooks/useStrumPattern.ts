@@ -11,7 +11,12 @@ function strum(midis: number[], time: number, down: boolean) {
   })
 }
 
-export function useStrumPattern(bpm: number, pattern: RhythmPattern, chordFrets: (number | 'x')[]) {
+export function useStrumPattern(
+  bpm: number,
+  pattern: RhythmPattern,
+  chordFrets: (number | 'x')[],
+  tuning: number[],
+) {
   const engineRef = useRef<BeatScheduler | null>(null)
   if (engineRef.current === null) {
     engineRef.current = new BeatScheduler()
@@ -27,7 +32,7 @@ export function useStrumPattern(bpm: number, pattern: RhythmPattern, chordFrets:
       const s = pattern.steps[step]
       if (s !== '-') {
         const midis = chordFrets
-          .map((f, i) => (f === 'x' ? null : fretMidi(i, f as number)))
+          .map((f, i) => (f === 'x' ? null : fretMidi(tuning, i, f as number)))
           .filter((m): m is number => m !== null)
         strum(midis, time, s === 'D')
       }
@@ -35,7 +40,7 @@ export function useStrumPattern(bpm: number, pattern: RhythmPattern, chordFrets:
       const delay = Math.max(0, (time - ac.currentTime) * 1000)
       window.setTimeout(() => setCurrentStep(step), delay)
     }
-  }, [engine, pattern, chordFrets])
+  }, [engine, pattern, chordFrets, tuning])
 
   useEffect(() => {
     engine.bpm = bpm

@@ -1,4 +1,5 @@
-import { pc, stringPitchClass, type PitchClass } from './notes'
+import { pc, type PitchClass } from './notes'
+import type { Instrument } from '../instruments/types'
 
 export interface ScaleMode {
   id: string
@@ -44,13 +45,13 @@ export function degreeLabel(root: PitchClass, notePc: PitchClass): string {
   return DEGREE_NAMES[semitones] ?? String(semitones)
 }
 
-export function getScaleNotes(root: PitchClass, modeId: string, maxFret = 15): ScaleNote[] {
+export function getScaleNotes(instrument: Instrument, root: PitchClass, modeId: string, maxFret = 15): ScaleNote[] {
   const mode = getMode(modeId)
   const set = new Set(mode.intervals.map((iv) => pc(root + iv)))
   const out: ScaleNote[] = []
-  for (let s = 0; s < 6; s++) {
+  for (let s = 0; s < instrument.numStrings; s++) {
     for (let f = 0; f <= maxFret; f++) {
-      const p = pc(stringPitchClass(s) + f)
+      const p = pc(instrument.tuning[s] + f)
       if (set.has(p)) {
         out.push({
           stringIndex: s,
