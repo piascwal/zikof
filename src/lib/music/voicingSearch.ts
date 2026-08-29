@@ -36,12 +36,15 @@ function searchWindow(
     .filter((iv) => !(quality.optional ?? []).includes(iv))
     .map((iv) => pc(root + iv))
 
+  // The open-position window spans one extra fret (0-4) since open strings are
+  // routinely combined with notes up to the 4th fret in real chord shapes.
+  const span = start === 0 ? 4 : 3
+
   const options: FretValue[][] = []
   for (let s = 0; s < numStrings; s++) {
-    const opts: FretValue[] = ['x']
-    if (start === 0) opts.push(0)
+    const opts: FretValue[] = ['x', 0]
     const lo = Math.max(1, start)
-    for (let f = lo; f <= start + 3; f++) opts.push(f)
+    for (let f = lo; f <= start + span; f++) opts.push(f)
     options.push(opts)
   }
 
