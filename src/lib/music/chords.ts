@@ -19,10 +19,25 @@ export function chordToneNames(root: PitchClass, qualityId: string, naming: Note
 
 export function getVoicings(instrument: Instrument, root: PitchClass, qualityId: string): ChordVoicing[] {
   const q = getQuality(qualityId)
+
+  // Hand-authored CAGED-style shapes cover the classic, idiomatic positions,
+  // but a transposed shape can land on an awkward high position for some
+  // roots while the well-known "easy" voicing exists elsewhere on the neck —
+  // e.g. the open-ish Em on ukulele isn't reachable from either hand-authored
+  // family. The generic search fills those gaps, so both sources are always
+  // combined rather than one short-circuiting the other.
   const shapes = getShapeVoicings(instrument.id, root, qualityId)
-  if (shapes.length > 0) {
-    shapes.sort((a, b) => a.baseFret - b.baseFret)
-    return shapes
+  const generic = findVoicings(instrument, root, q, 4)
+
+  const seen = new Set<string>()
+  const combined: ChordVoicing[] = []
+  for (const v of [...shapes, ...generic]) {
+    const key = v.frets.join(',')
+    if (seen.has(key)) continue
+    seen.add(key)
+    combined.push(v)
   }
-  return findVoicings(instrument, root, q)
+
+  combined.sort((a, b) => a.baseFret - b.baseFret)
+  return combined
 }

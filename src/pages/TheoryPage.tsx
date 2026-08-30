@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Play } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { IntervalStrip } from '../components/theory/IntervalStrip'
+import { ChordStackDiagram } from '../components/theory/ChordStackDiagram'
 import { noteName, intervalLabel, pc } from '../lib/music/notes'
 import { CHORD_QUALITIES } from '../lib/music/chordTypes'
 import { SCALE_MODES } from '../lib/music/scales'
-import { INTERVALS, MAJOR_SCALE_DEGREES, formatStep } from '../lib/music/theory'
+import { INTERVALS, MAJOR_SCALE_DEGREES, PROGRESSIONS, formatStep } from '../lib/music/theory'
 import { TRIAD_QUALITIES } from '../lib/music/triads'
 import { getAudioContext, pluckNote } from '../lib/audio/engine'
 import { useAppSettings } from '../context/AppSettings'
@@ -35,9 +36,23 @@ function playInterval(root: number, semitones: number) {
   pluckNote(ROOT_MIDI_BASE + root + semitones, start + 0.5, 1.1, 0.7)
 }
 
+function playProgression(root: number, indices: number[]) {
+  const ac = getAudioContext()
+  indices.forEach((di, i) => {
+    const degree = MAJOR_SCALE_DEGREES[di]
+    const chordRoot = pc(root + degree.semitones)
+    const triad = TRIAD_QUALITIES.find((q) => q.id === degree.quality)!
+    const start = ac.currentTime + 0.02 + i * 0.75
+    triad.intervals.forEach((iv, j) => {
+      pluckNote(ROOT_MIDI_BASE + chordRoot + iv, start + j * 0.02, 0.8, 0.65)
+    })
+  })
+}
+
 export default function TheoryPage() {
   const { naming } = useAppSettings()
   const [root, setRoot] = useState(0)
+  const [diagramQuality, setDiagramQuality] = useState('maj')
 
   return (
     <div className="flex flex-col">
@@ -91,6 +106,38 @@ export default function TheoryPage() {
               </button>
             </div>
           ))}
+        </div>
+
+        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
+          Comment se construit un accord
+        </h2>
+        <p className="mb-2.5 text-[12px] text-text-muted">
+          On empile des notes au-dessus de la fondamentale, une à une, chacune séparée de la précédente
+          par un intervalle précis. Choisis un type d'accord pour voir sa construction, étage par étage.
+        </p>
+        <div className="mb-2.5 -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 landscape:-mx-5 landscape:px-5">
+          {CHORD_QUALITIES.map((q) => (
+            <button
+              key={q.id}
+              onClick={() => setDiagramQuality(q.id)}
+              className={[
+                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+                diagramQuality === q.id
+                  ? 'bg-surface-3 text-accent-strong ring-1 ring-inset ring-accent/40'
+                  : 'bg-surface-2 text-text-muted hover:bg-surface-3',
+              ].join(' ')}
+            >
+              {noteName(root, naming)}
+              {q.symbol}
+            </button>
+          ))}
+        </div>
+        <div className="mb-6 rounded-lg border border-border bg-surface py-2">
+          <ChordStackDiagram
+            root={root}
+            intervals={CHORD_QUALITIES.find((q) => q.id === diagramQuality)!.intervals}
+            naming={naming}
+          />
         </div>
 
         <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-text-faint">Accords</h2>
@@ -169,6 +216,39 @@ export default function TheoryPage() {
                 </div>
                 <button
                   onClick={() => playIntervals(degreeRoot, triad.intervals, false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
+                >
+                  <Play size={13} fill="currentColor" />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
+          Progressions courantes par style
+        </h2>
+        <p className="mb-2.5 text-[12px] text-text-muted">
+          Certains enchaînements de degrés reviennent sans cesse selon le style — les mêmes couleurs
+          harmoniques, transposées dans n'importe quelle tonalité.
+        </p>
+        <div className="mb-6 divide-y divide-border rounded-lg border border-border bg-surface">
+          {PROGRESSIONS.map((p) => {
+            const chordNames = p.degreeIndices.map((di) => {
+              const d = MAJOR_SCALE_DEGREES[di]
+              const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
+              return `${noteName(pc(root + d.semitones), naming)}${triad.symbol}`
+            })
+            return (
+              <div key={p.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] font-medium text-text">{p.style}</p>
+                  <p className="text-[10.5px] text-text-faint">
+                    {p.roman} · {chordNames.join(' – ')}
+                  </p>
+                </div>
+                <button
+                  onClick={() => playProgression(root, p.degreeIndices)}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
                 >
                   <Play size={13} fill="currentColor" />

@@ -52,3 +52,21 @@ export const MAJOR_SCALE_DEGREES: ScaleDegree[] = [
   { roman: 'vi', frenchName: 'Sus-dominante', semitones: 9, quality: 'min' },
   { roman: 'vii°', frenchName: 'Sensible', semitones: 11, quality: 'dim' },
 ]
+
+export interface Progression {
+  id: string
+  style: string
+  roman: string
+  /** Indices into MAJOR_SCALE_DEGREES. */
+  degreeIndices: number[]
+}
+
+/** Common major-key chord progressions, referenced by scale degree so they transpose to any root. */
+export const PROGRESSIONS: Progression[] = [
+  { id: 'pop', style: 'Pop', roman: 'I – V – vi – IV', degreeIndices: [0, 4, 5, 3] },
+  { id: 'doowop', style: 'Cinquante / Doo-wop', roman: 'I – vi – IV – V', degreeIndices: [0, 5, 3, 4] },
+  { id: 'bluesrock', style: 'Blues / Rock', roman: 'I – IV – V', degreeIndices: [0, 3, 4] },
+  { id: 'jazz', style: 'Jazz', roman: 'ii – V – I', degreeIndices: [1, 4, 0] },
+  { id: 'folk', style: 'Folk / Country', roman: 'I – IV – V – I', degreeIndices: [0, 3, 4, 0] },
+  { id: 'balladpunk', style: 'Ballade / Pop-punk', roman: 'vi – IV – I – V', degreeIndices: [5, 3, 0, 4] },
+]
