@@ -54,6 +54,15 @@ export function findFingering(frets: Frets): Fingering | null {
 
   presses.sort((a, b) => a.fret - b.fret || a.strings[0] - b.strings[0])
   const fingers: (number | null)[] = frets.map(() => null)
+
+  // Two fingers side by side at fret 2 among open strings (Em, A7): middle and ring, the
+  // index staying free for the next chord. Power chords keep the index, which mutes the rest.
+  const last = fretted[fretted.length - 1].string
+  if (presses.length === 2 && min === 2 && max === 2 && frets.slice(last + 1).includes(0)) {
+    presses.forEach((press, i) => (fingers[press.strings[0]] = i + 2))
+    return { fingers, fingerCount: 2, barre }
+  }
+
   let previous = 0
   presses.forEach((press, i) => {
     const remaining = presses.length - 1 - i

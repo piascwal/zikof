@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronsDown, ListMusic } from 'lucide-react'
+import { ChevronsDown, ListMusic, Repeat2 } from 'lucide-react'
 import { useAppSettings } from '../../context/AppSettings'
 import { playChordMidis } from '../../lib/audio/engine'
 import { degreePerString, voicingMidis } from '../../lib/labels'
 import { usePersistentState } from '../../hooks/usePersistentState'
-import { Button, Segmented } from '../ui/Controls'
 import { ChordDiagram } from './ChordDiagram'
 import type { DiagramData } from './diagram'
 import { StrumBoard } from './StrumBoard'
@@ -56,19 +55,21 @@ export function ChordStage({
       <section className="min-w-0">
         {voicing ? (
           <>
-            <StrumBoard
-              voicing={voicing}
-              labels={labels}
-              strumKey={strumKey}
-              className="mx-auto h-[min(270px,42svh)] w-full landscape:h-[min(340px,62svh)]"
-            />
-            <div className="mt-3 flex gap-2">
-              <Button variant="primary" className="flex-1" onClick={() => play(voicing, 0.03)}>
-                <ChevronsDown size={20} /> Gratter
-              </Button>
-              <Button className="flex-1" onClick={() => play(voicing, 0.24)}>
-                <ListMusic size={19} /> Arpège
-              </Button>
+            <div className="flex items-center gap-2">
+              <StrumBoard voicing={voicing} labels={labels} strumKey={strumKey} className="h-[min(270px,36svh)] min-w-0 flex-1 landscape:h-[min(340px,62svh)]" />
+              <div className="flex w-[72px] shrink-0 flex-col gap-2">
+                <StageButton label="Gratter" primary onClick={() => play(voicing, 0.03)}>
+                  <ChevronsDown size={24} />
+                </StageButton>
+                <StageButton label="Arpège" onClick={() => play(voicing, 0.24)}>
+                  <ListMusic size={22} />
+                </StageButton>
+                {hasFingers && (
+                  <StageButton label={dots === 'fingers' ? 'Doigts' : 'Degrés'} onClick={() => setDots(dots === 'fingers' ? 'degrees' : 'fingers')}>
+                    <Repeat2 size={22} />
+                  </StageButton>
+                )}
+              </div>
             </div>
           </>
         ) : (
@@ -78,8 +79,7 @@ export function ChordStage({
         )}
       </section>
 
-      <section className="mt-4 flex min-w-0 flex-col gap-4 landscape:mt-0">
-        {children}
+      <section className="mt-3 flex min-w-0 flex-col gap-4 landscape:mt-0">
         {voicings.length > 0 && (
           <div role="group" aria-label="Positions" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
             {voicings.map((v, i) => (
@@ -96,24 +96,29 @@ export function ChordStage({
                   i === index ? 'border-accent bg-surface-2 text-text' : 'border-transparent bg-surface text-text-muted hover:bg-surface-2'
                 }`}
               >
-                <ChordDiagram voicing={v} className="h-[76px]" />
+                <ChordDiagram voicing={v} className="h-[66px]" />
                 <span className="w-full truncate text-center text-[13px] font-medium">{v.name}</span>
               </button>
             ))}
           </div>
         )}
-        {hasFingers && (
-          <Segmented
-            label="Contenu des pastilles"
-            options={[
-              { id: 'degrees', label: 'Degrés' },
-              { id: 'fingers', label: 'Doigts' },
-            ]}
-            value={dots}
-            onChange={setDots}
-          />
-        )}
+        {children}
       </section>
     </div>
+  )
+}
+
+function StageButton({ label, primary, onClick, children }: { label: string; primary?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-[62px] flex-col items-center justify-center gap-0.5 rounded-md text-[13px] font-semibold transition-[background-color,transform] active:scale-95 ${
+        primary ? 'bg-accent text-on-accent hover:bg-accent-strong' : 'bg-surface-2 text-text hover:bg-surface-3'
+      }`}
+    >
+      {children}
+      {label}
+    </button>
   )
 }

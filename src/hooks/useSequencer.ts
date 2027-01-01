@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BeatScheduler } from '../lib/audio/metronome'
+import { markPracticed } from '../lib/course/progress'
 import { getAudioContext, stopAllNotes } from '../lib/audio/engine'
 
 interface SequencerOptions {
@@ -7,12 +8,15 @@ interface SequencerOptions {
   totalSteps: number
   /** Pas par temps : 1 = noires, 2 = croches, 4 = doubles croches. */
   subdivision?: number
+  swing?: boolean
+  /** Pas de décompte avant de commencer ; `onStep` les reçoit numérotés de -leadIn à -1. */
+  leadIn?: number
   /** Appelé un peu en avance, avec l'heure audio exacte à laquelle jouer le pas. */
   onStep: (step: number, time: number) => void
 }
 
 /** Boucle rythmique partagée par le métronome, les rythmiques, le jam, les gammes et la tablature. */
-export function useSequencer({ bpm, totalSteps, subdivision = 1, onStep }: SequencerOptions) {
+export function useSequencer({ bpm, totalSteps, subdivision = 1, swing = false, leadIn = 0, onStep }: SequencerOptions) {
   const schedulerRef = useRef<BeatScheduler | null>(null)
   const [playing, setPlaying] = useState(false)
   const [step, setStep] = useState(-1)
@@ -28,7 +32,9 @@ export function useSequencer({ bpm, totalSteps, subdivision = 1, onStep }: Seque
     scheduler.bpm = bpm
     scheduler.totalSteps = Math.max(1, totalSteps)
     scheduler.subdivision = subdivision
-  }, [bpm, totalSteps, subdivision])
+    scheduler.swing = swing
+    scheduler.leadIn = leadIn
+  }, [bpm, totalSteps, subdivision, swing, leadIn])
 
   useEffect(() => {
     const scheduler = (schedulerRef.current ??= new BeatScheduler())
@@ -73,6 +79,13 @@ export function useSequencer({ bpm, totalSteps, subdivision = 1, onStep }: Seque
       document.removeEventListener('visibilitychange', acquire)
       void lock?.release()
     }
+  }, [playing])
+
+  // Une minute de jeu compte comme une journée de pratique.
+  useEffect(() => {
+    if (!playing) return
+    const id = window.setTimeout(markPracticed, 60_000)
+    return () => window.clearTimeout(id)
   }, [playing])
 
   function start() {

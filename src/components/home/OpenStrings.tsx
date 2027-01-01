@@ -6,7 +6,7 @@ import { stringGauge } from '../fretboard/stringGauge'
 import { useStrumGesture, useVibration } from '../fretboard/useStrumGesture'
 
 const W = 400
-const H = 230
+const H = 150
 
 /** Ouverture de l'appli : le nom sur la toile d'un ampli, et de vraies cordes à gratter devant. */
 export function OpenStrings() {
@@ -20,7 +20,7 @@ export function OpenStrings() {
     const m = midis[i]
     if (m === null) return
     hit(i)
-    pluckNote(m, getAudioContext().currentTime, 2.6, 0.75)
+    pluckNote(m, getAudioContext().currentTime, 2.6, 0.75, i)
   })
 
   return (
@@ -29,11 +29,11 @@ export function OpenStrings() {
         <rect width={W} height={H} fill="transparent" />
         <text
           x={W / 2}
-          y={168}
+          y={118}
           textAnchor="middle"
-          textLength={352}
+          textLength={250}
           lengthAdjust="spacingAndGlyphs"
-          fontSize="150"
+          fontSize="112"
           fontWeight={900}
           fill="var(--color-accent)"
           style={{ fontFamily: 'var(--font-display)' }}

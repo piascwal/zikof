@@ -63,16 +63,3 @@ export function autoCorrelate(buf: Float32Array<ArrayBuffer>, sampleRate: number
   const offset = curvature ? (left - right) / (2 * curvature) : 0
   return sampleRate / (period + offset)
 }
-
-export interface PitchInfo {
-  midi: number
-  roundedMidi: number
-  cents: number
-}
-
-export function pitchInfoFromFrequency(freq: number): PitchInfo {
-  const midi = 69 + 12 * Math.log2(freq / 440)
-  const roundedMidi = Math.round(midi)
-  const cents = Math.round((midi - roundedMidi) * 100)
-  return { midi, roundedMidi, cents }
-}

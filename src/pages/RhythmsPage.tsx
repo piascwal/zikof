@@ -17,16 +17,17 @@ export default function RhythmsPage() {
   const [bpm, setBpm] = usePersistentState<number>('rhythm-bpm', 90, isTempo)
   const [strumKey, setStrumKey] = useState(0)
   const pattern = RHYTHM_PATTERNS.find((p) => p.id === patternId)!
-  const midis = voicingMidis(instrument.tuning, instrument.demoChordFrets).filter((m) => m !== null)
+  const midis = voicingMidis(instrument.tuning, instrument.demoChordFrets)
 
   const { playing, step, toggle } = useSequencer({
     bpm,
     totalSteps: pattern.steps.length,
     subdivision: 2,
+    swing: pattern.swing,
     onStep: (s, time) => {
       const stroke = pattern.steps[s]
       if (stroke === undefined || stroke === '-') return
-      strum(midis, time, stroke === 'D')
+      strum(midis, time, stroke === 'D', s % 2 === 0)
       setStrumKey((k) => k + 1)
     },
   })
@@ -65,7 +66,9 @@ export default function RhythmsPage() {
               >
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold leading-tight text-text">{p.label}</span>
-                  <span className="text-[14px] text-text-faint">{p.timeSignature}</span>
+                  <span className="text-[14px] text-text-faint">{p.timeSignature}
+                    {p.swing && ', ternaire'}
+                  </span>
                 </span>
                 <StrumPatternView steps={p.steps} size="sm" />
               </button>

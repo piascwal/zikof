@@ -12,7 +12,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-svh flex-col bg-bg text-text landscape:flex-row">
-      <NavBar path={pathname} />
+      {/* Une leçon occupe tout l'écran, comme une séance. */}
+      {!pathname.startsWith('/lecon/') && <NavBar path={pathname} />}
       <main ref={main} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
         {children}
       </main>

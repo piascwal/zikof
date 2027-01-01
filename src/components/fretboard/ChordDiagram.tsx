@@ -6,7 +6,7 @@ const TOP = 16
 const LEFT = 20
 
 /** Petit schéma d'accord, façon partition, pour les listes et aperçus. */
-export function ChordDiagram({ voicing, className }: { voicing: DiagramData; className?: string }) {
+export function ChordDiagram({ voicing, className, numbers = false }: { voicing: DiagramData; className?: string; /** Écrit le doigt dans chaque pastille, si le schéma est affiché en grand. */ numbers?: boolean }) {
   const { frets, baseFret, barre } = voicing
   const rows = diagramRows(voicing)
   const gridW = GAP * (frets.length - 1)
@@ -44,7 +44,18 @@ export function ChordDiagram({ voicing, className }: { voicing: DiagramData; cla
           fill="var(--color-accent)"
         />
       )}
-      {frets.map((f, i) => (f === 'x' || f === 0 ? null : <circle key={i} cx={x(i)} cy={y(f)} r={5} fill="var(--color-accent)" />))}
+      {frets.map((f, i) => 
+        f === 'x' || f === 0 ? null : (
+          <g key={i}>
+            <circle cx={x(i)} cy={y(f)} r={5} fill="var(--color-accent)" />
+            {numbers && (
+              <text x={x(i)} y={y(f) + 2.7} textAnchor="middle" fontSize="7.5" fontWeight={700} fill="var(--color-on-accent)">
+                {voicing.fingers?.[i] ?? ''}
+              </text>
+            )}
+          </g>
+        ),
+      )}
     </svg>
   )
 }

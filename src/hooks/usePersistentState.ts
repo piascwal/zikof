@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 
 const PREFIX = 'zikof-'
+/** Prend le relais quand le navigateur bloque le stockage : tout marche, le temps de la visite. */
+const session = new Map<string, string>()
 
-function read<T>(key: string, fallback: T, isValid?: (v: T) => boolean): T {
-  let raw: string | null = null
+/** Relit une valeur mémorisée, ou `fallback` si elle manque ou n'est plus valable. */
+export function recall<T>(key: string, fallback: T, isValid?: (v: T) => boolean): T {
+  let raw: string | null = session.get(key) ?? null
   try {
-    raw = localStorage.getItem(PREFIX + key)
+    raw = localStorage.getItem(PREFIX + key) ?? raw
   } catch {
     /* stockage bloqué */
   }
@@ -24,14 +27,15 @@ function read<T>(key: string, fallback: T, isValid?: (v: T) => boolean): T {
 export function remember(key: string, value: unknown): void {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    session.delete(key)
   } catch {
-    /* stockage plein ou bloqué : on continue sans mémoriser */
+    session.set(key, JSON.stringify(value))
   }
 }
 
 /** useState mémorisé sur l'appareil. `isValid` écarte une valeur devenue obsolète. */
 export function usePersistentState<T>(key: string, fallback: T, isValid?: (v: T) => boolean) {
-  const [value, setValue] = useState<T>(() => read(key, fallback, isValid))
+  const [value, setValue] = useState<T>(() => recall(key, fallback, isValid))
   useEffect(() => remember(key, value), [key, value])
   return [value, setValue] as const
 }

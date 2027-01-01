@@ -6,7 +6,7 @@ import { Button, ChipRow, Segmented, TempoStepper } from '../components/ui/Contr
 import { RootPicker } from '../components/ui/RootPicker'
 import { useAppSettings } from '../context/AppSettings'
 import { isRoot, isTempo, usePersistentState } from '../hooks/usePersistentState'
-import { useSequencer } from '../hooks/useSequencer'
+import { useScaleRun } from '../hooks/useScaleRun'
 import { getAudioContext, pluckNote } from '../lib/audio/engine'
 import { spaced, stringNames } from '../lib/labels'
 import { fretMidi, noteName, pc } from '../lib/music/notes'
@@ -51,32 +51,12 @@ export default function ScalesPage() {
     return (current < 0 ? getScaleNotes(instrument, root, modeId, LAST_FRET) : getPositionNotes(instrument, root, modeId, window)).map((n) => ({
         stringIndex: n.stringIndex,
         fret: n.fret,
-        label: view === 'names' ? toneNames[n.degreeIndex] : degreeLabel(root, n.pitchClass, modeId),
+        label: view === 'names' ? toneNames[n.degreeIndex] : n.isRoot ? 'R' : degreeLabel(root, n.pitchClass, modeId),
         isRoot: n.isRoot,
       }))
   }, [chromatic, view, instrument, root, modeId, naming, current, window, startFret, endFret, toneNames])
 
-  /** Aller-retour du grave à l'aigu, chaque hauteur une seule fois. */
-  const run = useMemo(() => {
-    const byPitch = new Map<number, FretboardNote>()
-    for (const n of notes) {
-      const m = fretMidi(instrument.tuning, n.stringIndex, n.fret)
-      if (!byPitch.has(m)) byPitch.set(m, n)
-    }
-    const up = [...byPitch].sort(([a], [b]) => a - b).map(([midi, note]) => ({ midi, note }))
-    return [...up, ...up.slice(1, -1).reverse()]
-  }, [notes, instrument])
-
-  const { playing, step, stop, toggle } = useSequencer({
-    bpm,
-    totalSteps: run.length,
-    subdivision: 2,
-    onStep: (s, time) => {
-      const n = run[s]
-      if (n) pluckNote(n.midi, time, 0.6, 0.75)
-    },
-  })
-  const active = playing ? run[step]?.note : undefined
+  const { playing, activeKey, stop, toggle } = useScaleRun(notes, bpm)
 
   /** Changer de gamme arrête la lecture, qui ne correspondrait plus au manche. */
   function change<T>(set: (v: T) => void) {
@@ -99,7 +79,7 @@ export default function ScalesPage() {
             endFret={endFret}
             notes={notes}
             stringLabels={stringNames(instrument, naming)}
-            activeNoteKey={active && `${active.stringIndex}-${active.fret}`}
+            activeNoteKey={activeKey}
             onNoteClick={(n) => pluckNote(fretMidi(instrument.tuning, n.stringIndex, n.fret), getAudioContext().currentTime, 2, 0.75)}
           />
         </div>

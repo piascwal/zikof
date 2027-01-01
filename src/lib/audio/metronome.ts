@@ -11,6 +11,10 @@ export class BeatScheduler {
   totalSteps = 4
   /** Steps per quarter-note beat: 1 = quarter notes, 2 = eighth notes. */
   subdivision = 1
+  /** Croches ternaires : la deuxième croche de chaque temps arrive au dernier tiers. */
+  swing = false
+  /** Pas de décompte avant le premier tour, numérotés de -leadIn à -1. */
+  leadIn = 0
   onStep: ((step: number, time: number) => void) | null = null
 
   private timerId: number | null = null
@@ -24,7 +28,7 @@ export class BeatScheduler {
   start(): void {
     if (this.running) return
     const ac = getAudioContext()
-    this.currentStep = 0
+    this.currentStep = -this.leadIn
     this.nextStepTime = ac.currentTime + 0.05
     this.timerId = window.setInterval(() => this.scheduler(), LOOKAHEAD_MS)
   }
@@ -41,10 +45,11 @@ export class BeatScheduler {
     const ahead = document.hidden ? SCHEDULE_AHEAD_HIDDEN_S : SCHEDULE_AHEAD_S
     while (this.nextStepTime < ac.currentTime + ahead) {
       if (this.currentStep >= this.totalSteps) this.currentStep = 0
-      this.onStep?.(this.currentStep, this.nextStepTime)
       const secondsPerStep = 60 / this.bpm / this.subdivision
+      const late = this.swing && this.currentStep % 2 !== 0 ? secondsPerStep / 3 : 0
+      this.onStep?.(this.currentStep, this.nextStepTime + late)
       this.nextStepTime += secondsPerStep
-      this.currentStep = (this.currentStep + 1) % this.totalSteps
+      this.currentStep = this.currentStep + 1 === this.totalSteps ? 0 : this.currentStep + 1
     }
   }
 }
