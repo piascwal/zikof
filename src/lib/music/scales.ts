@@ -1,27 +1,35 @@
-import { pc, type PitchClass } from './notes'
+import { pc, type NoteNaming, type PitchClass } from './notes'
+import { degreeToSemitones, spelledNames } from './spelling'
 import type { Instrument } from '../instruments/types'
 
 export interface ScaleMode {
   id: string
   label: string
   shortLabel: string
+  /** '1', 'b3', '#4'... They drive both the intervals and the note names. */
+  degrees: string[]
   intervals: number[]
   family: 'mode' | 'pentatonic' | 'other'
 }
 
+function mode(id: string, label: string, shortLabel: string, degrees: string, family: ScaleMode['family']): ScaleMode {
+  const list = degrees.split(' ')
+  return { id, label, shortLabel, degrees: list, intervals: list.map(degreeToSemitones), family }
+}
+
 export const SCALE_MODES: ScaleMode[] = [
-  { id: 'ionian', label: 'Ionien (majeur)', shortLabel: 'Ionien', intervals: [0, 2, 4, 5, 7, 9, 11], family: 'mode' },
-  { id: 'dorian', label: 'Dorien', shortLabel: 'Dorien', intervals: [0, 2, 3, 5, 7, 9, 10], family: 'mode' },
-  { id: 'phrygian', label: 'Phrygien', shortLabel: 'Phrygien', intervals: [0, 1, 3, 5, 7, 8, 10], family: 'mode' },
-  { id: 'lydian', label: 'Lydien', shortLabel: 'Lydien', intervals: [0, 2, 4, 6, 7, 9, 11], family: 'mode' },
-  { id: 'mixolydian', label: 'Mixolydien', shortLabel: 'Mixolydien', intervals: [0, 2, 4, 5, 7, 9, 10], family: 'mode' },
-  { id: 'aeolian', label: 'Éolien (mineur naturel)', shortLabel: 'Éolien', intervals: [0, 2, 3, 5, 7, 8, 10], family: 'mode' },
-  { id: 'locrian', label: 'Locrien', shortLabel: 'Locrien', intervals: [0, 1, 3, 5, 6, 8, 10], family: 'mode' },
-  { id: 'majpenta', label: 'Pentatonique majeure', shortLabel: 'Penta. maj.', intervals: [0, 2, 4, 7, 9], family: 'pentatonic' },
-  { id: 'minpenta', label: 'Pentatonique mineure', shortLabel: 'Penta. min.', intervals: [0, 3, 5, 7, 10], family: 'pentatonic' },
-  { id: 'blues', label: 'Blues', shortLabel: 'Blues', intervals: [0, 3, 5, 6, 7, 10], family: 'other' },
-  { id: 'harmonicminor', label: 'Mineure harmonique', shortLabel: 'Harm. min.', intervals: [0, 2, 3, 5, 7, 8, 11], family: 'other' },
-  { id: 'melodicminor', label: 'Mineure mélodique', shortLabel: 'Mél. min.', intervals: [0, 2, 3, 5, 7, 9, 11], family: 'other' },
+  mode('ionian', 'Ionien (majeur)', 'Ionien', '1 2 3 4 5 6 7', 'mode'),
+  mode('dorian', 'Dorien', 'Dorien', '1 2 b3 4 5 6 b7', 'mode'),
+  mode('phrygian', 'Phrygien', 'Phrygien', '1 b2 b3 4 5 b6 b7', 'mode'),
+  mode('lydian', 'Lydien', 'Lydien', '1 2 3 #4 5 6 7', 'mode'),
+  mode('mixolydian', 'Mixolydien', 'Mixolydien', '1 2 3 4 5 6 b7', 'mode'),
+  mode('aeolian', 'Éolien (mineur naturel)', 'Éolien', '1 2 b3 4 5 b6 b7', 'mode'),
+  mode('locrian', 'Locrien', 'Locrien', '1 b2 b3 4 b5 b6 b7', 'mode'),
+  mode('majpenta', 'Pentatonique majeure', 'Penta. maj.', '1 2 3 5 6', 'pentatonic'),
+  mode('minpenta', 'Pentatonique mineure', 'Penta. min.', '1 b3 4 5 b7', 'pentatonic'),
+  mode('blues', 'Blues', 'Blues', '1 b3 4 b5 5 b7', 'other'),
+  mode('harmonicminor', 'Mineure harmonique', 'Harm. min.', '1 2 b3 4 5 b6 7', 'other'),
+  mode('melodicminor', 'Mineure mélodique', 'Mél. min.', '1 2 b3 4 5 6 7', 'other'),
 ]
 
 export function getMode(id: string): ScaleMode {
@@ -38,11 +46,22 @@ export interface ScaleNote {
   isRoot: boolean
 }
 
-const DEGREE_NAMES = ['1', 'b2/2', '2/b3', 'b3', '3', '4', 'b5', '5', 'b6/#5', '6', 'b7', '7']
+const DEGREE_NAMES = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7']
 
-export function degreeLabel(root: PitchClass, notePc: PitchClass): string {
+/** Degree of a note. With a mode, uses its own spelling (#4 in Lydian rather than b5). */
+export function degreeLabel(root: PitchClass, notePc: PitchClass, modeId?: string): string {
   const semitones = pc(notePc - root)
-  return DEGREE_NAMES[semitones] ?? String(semitones)
+  if (modeId) {
+    const { intervals, degrees } = getMode(modeId)
+    const index = intervals.indexOf(semitones)
+    if (index >= 0) return degrees[index]
+  }
+  return DEGREE_NAMES[semitones]
+}
+
+/** Correctly spelled scale: F major contains Bb, not A#. */
+export function scaleToneNames(root: PitchClass, modeId: string, naming: NoteNaming = 'letters'): string[] {
+  return spelledNames(root, getMode(modeId).degrees, naming)
 }
 
 export function getScaleNotes(instrument: Instrument, root: PitchClass, modeId: string, maxFret = 15): ScaleNote[] {
@@ -66,30 +85,97 @@ export function getScaleNotes(instrument: Instrument, root: PitchClass, modeId: 
   return out
 }
 
-// Anchor pitch classes reused from the CAGED chord shapes, giving 5 practical
-// neck positions for any scale/root, ordered low to high on the neck.
-const CAGED_ANCHORS: { label: string; naturalRoot: PitchClass }[] = [
-  { label: 'Position (forme Do)', naturalRoot: 0 },
-  { label: 'Position (forme Sol)', naturalRoot: 7 },
-  { label: 'Position (forme Mi)', naturalRoot: 4 },
-  { label: 'Position (forme Ré)', naturalRoot: 2 },
-  { label: 'Position (forme La)', naturalRoot: 9 },
-]
-
 export interface ScalePosition {
   label: string
   startFret: number
   endFret: number
 }
 
-export function getScalePositions(root: PitchClass): ScalePosition[] {
-  const positions = CAGED_ANCHORS.map((a) => {
-    const shift = pc(root - a.naturalRoot)
-    const startFret = Math.max(0, shift - 1)
-    return { label: a.label, startFret, endFret: startFret + 4 }
+interface Anchor {
+  form: string
+  naturalRoot: PitchClass
+}
+
+const GUITAR_ANCHORS: Anchor[] = [
+  { form: 'Do', naturalRoot: 0 },
+  { form: 'La', naturalRoot: 9 },
+  { form: 'Sol', naturalRoot: 7 },
+  { form: 'Mi', naturalRoot: 4 },
+  { form: 'Ré', naturalRoot: 2 },
+]
+
+const UKULELE_ANCHORS: Anchor[] = [
+  { form: 'Do', naturalRoot: 0 },
+  { form: 'La', naturalRoot: 9 },
+  { form: 'Sol', naturalRoot: 7 },
+  { form: 'Fa', naturalRoot: 5 },
+  { form: 'Ré', naturalRoot: 2 },
+]
+
+function isComplete(instrument: Instrument, root: PitchClass, modeId: string, position: ScalePosition): boolean {
+  const played = getPositionNotes(instrument, root, modeId, position).map((n) => instrument.tuning[n.stringIndex] + n.fret)
+  const tones = new Set(getMode(modeId).intervals.map((iv) => pc(root + iv)))
+  for (let midi = played[0]; midi < played[played.length - 1]; midi++) {
+    if (tones.has(pc(midi)) && !played.includes(midi)) return false
+  }
+  return true
+}
+
+/** The classic "boxes": two notes per string, one box starting on each degree. */
+function getPentatonicBoxes(instrument: Instrument, root: PitchClass, modeId: string): ScalePosition[] {
+  // The blues scale is the minor pentatonic plus a passing note: same boxes.
+  const intervals = getMode(modeId === 'blues' ? 'minpenta' : modeId).intervals
+  const tones = new Set(intervals.map((iv) => pc(root + iv)))
+
+  const boxes = intervals.map((iv) => {
+    let midi = instrument.tuning[0] + pc(root + iv - instrument.tuning[0])
+    const frets: number[] = []
+    for (const open of instrument.tuning) {
+      for (let n = 0; n < 2; n++) {
+        frets.push(midi - open)
+        do midi++
+        while (!tones.has(pc(midi)))
+      }
+    }
+    const lowest = Math.min(...frets)
+    const shift = lowest < 0 ? 12 : 0
+    return { startFret: lowest + shift, endFret: Math.max(...frets) + shift }
   })
-  const seen = new Set<number>()
-  return positions
-    .filter((p) => (seen.has(p.startFret) ? false : (seen.add(p.startFret), true)))
+  boxes.sort((a, b) => a.startFret - b.startFret)
+  return boxes.map((box, i) => {
+    const position = { label: `Position ${i + 1}`, ...box }
+    // Some four-fret boxes leave out a blue note: one more fret always brings it back.
+    return isComplete(instrument, root, modeId, position) ? position : { ...position, endFret: box.endFret + 1 }
+  })
+}
+
+/** Five positions covering the neck, from the nut upwards. */
+export function getScalePositions(root: PitchClass, instrument?: Instrument, modeId?: string): ScalePosition[] {
+  const ukulele = instrument?.id === 'ukulele'
+  if (instrument && modeId && !ukulele && getMode(modeId).intervals.length < 7) {
+    return getPentatonicBoxes(instrument, root, modeId)
+  }
+  return (ukulele ? UKULELE_ANCHORS : GUITAR_ANCHORS)
+    .map(({ form, naturalRoot }) => {
+      const shift = pc(root - naturalRoot)
+      const startFret = ukulele ? shift : Math.max(0, shift - 1)
+      return { label: `Position (forme ${form})`, startFret, endFret: startFret + 4 }
+    })
     .sort((a, b) => a.startFret - b.startFret)
+}
+
+/** Notes of one position, each pitch kept once: on the next string rather than stretched on the same one. */
+export function getPositionNotes(
+  instrument: Instrument,
+  root: PitchClass,
+  modeId: string,
+  position: ScalePosition,
+): ScaleNote[] {
+  const { tuning } = instrument
+  return getScaleNotes(instrument, root, modeId, position.endFret).filter((n) => {
+    if (n.fret < position.startFret) return false
+    const next = tuning[n.stringIndex + 1]
+    if (next === undefined || next < tuning[n.stringIndex]) return true // re-entrant ukulele string
+    return tuning[n.stringIndex] + n.fret - next < position.startFret
+  })
 }

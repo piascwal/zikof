@@ -1,3 +1,6 @@
+import type { NoteNaming, PitchClass } from './notes'
+import { spelledNames } from './spelling'
+
 export interface IntervalInfo {
   semitones: number
   symbol: string
@@ -52,6 +55,14 @@ export const MAJOR_SCALE_DEGREES: ScaleDegree[] = [
   { roman: 'vi', frenchName: 'Sus-dominante', semitones: 9, quality: 'min' },
   { roman: 'vii°', frenchName: 'Sensible', semitones: 11, quality: 'dim' },
 ]
+
+const MAJOR_DEGREES = ['1', '2', '3', '4', '5', '6', '7']
+
+/** The seven chords of a major key, spelled in that key: F major gives Bb as its IV, not A#. */
+export function majorKeyChordNames(root: PitchClass, naming: NoteNaming = 'letters'): string[] {
+  const symbols = { maj: '', min: 'm', dim: 'dim' }
+  return spelledNames(root, MAJOR_DEGREES, naming).map((name, i) => name + symbols[MAJOR_SCALE_DEGREES[i].quality])
+}
 
 export interface Progression {
   id: string
