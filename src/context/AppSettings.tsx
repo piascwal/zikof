@@ -1,11 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
+import { usePersistentState } from '../hooks/usePersistentState'
 import { INSTRUMENTS, type Instrument } from '../lib/instruments'
 import { setTimbre, setTone as setEngineTone, type Tone } from '../lib/audio/engine'
 import type { NoteNaming } from '../lib/music/notes'
-
-const INSTRUMENT_KEY = 'zikof-instrument'
-const NAMING_KEY = 'zikof-naming'
-const TONE_KEY = 'zikof-tone'
 
 interface AppSettings {
   instrument: Instrument
@@ -18,35 +15,17 @@ interface AppSettings {
 
 const AppSettingsContext = createContext<AppSettings | null>(null)
 
-function readInstrumentId(): Instrument['id'] {
-  return localStorage.getItem(INSTRUMENT_KEY) === 'ukulele' ? 'ukulele' : 'guitar'
-}
-
-function readNaming(): NoteNaming {
-  return localStorage.getItem(NAMING_KEY) === 'solfege' ? 'solfege' : 'letters'
-}
-
-function readTone(): Tone {
-  return localStorage.getItem(TONE_KEY) === 'crunch' ? 'crunch' : 'clean'
-}
-
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
-  const [instrumentId, setInstrumentId] = useState<Instrument['id']>(readInstrumentId)
-  const [naming, setNaming] = useState<NoteNaming>(readNaming)
-  const [tone, setTone] = useState<Tone>(readTone)
+  const [instrumentId, setInstrumentId] = usePersistentState<Instrument['id']>('instrument', 'guitar', (id) => id in INSTRUMENTS)
+  const [naming, setNaming] = usePersistentState<NoteNaming>('naming', 'letters', (n) => n === 'letters' || n === 'solfege')
+  const [tone, setTone] = usePersistentState<Tone>('tone', 'clean', (t) => t === 'clean' || t === 'crunch')
 
   useEffect(() => {
-    localStorage.setItem(INSTRUMENT_KEY, instrumentId)
     document.documentElement.dataset.instrument = instrumentId
     setTimbre(instrumentId === 'ukulele' ? 'nylon' : 'steel')
   }, [instrumentId])
 
   useEffect(() => {
-    localStorage.setItem(NAMING_KEY, naming)
-  }, [naming])
-
-  useEffect(() => {
-    localStorage.setItem(TONE_KEY, tone)
     setEngineTone(tone)
   }, [tone])
 

@@ -3,14 +3,21 @@ import { useEffect, useState } from 'react'
 const PREFIX = 'zikof-'
 
 function read<T>(key: string, fallback: T, isValid?: (v: T) => boolean): T {
+  let raw: string | null = null
   try {
-    const raw = localStorage.getItem(PREFIX + key)
-    if (raw === null) return fallback
-    const value = JSON.parse(raw) as T
-    return isValid && !isValid(value) ? fallback : value
+    raw = localStorage.getItem(PREFIX + key)
   } catch {
-    return fallback
+    /* stockage bloqué */
   }
+  if (raw === null) return fallback
+  let value: T
+  try {
+    value = JSON.parse(raw) as T
+  } catch {
+    // Les premières versions enregistraient du texte brut (`ukulele`, `solfege`).
+    value = raw as T
+  }
+  return isValid && !isValid(value) ? fallback : value
 }
 
 /** Écrit une valeur qu'un autre écran relira en s'ouvrant (ex. l'accueil qui prépare un accord). */

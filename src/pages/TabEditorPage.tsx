@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Timer, Trash2, Undo2 } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { FretKeypad, type Direction } from '../components/tab/FretKeypad'
 import { TabGrid, type Selection } from '../components/tab/TabGrid'
 import { Button, IconButton, PlayButton, TempoStepper } from '../components/ui/Controls'
 import { useAppSettings } from '../context/AppSettings'
+import { usePersistentState } from '../hooks/usePersistentState'
 import { useSequencer } from '../hooks/useSequencer'
 import { getAudioContext, playClick, pluckNote } from '../lib/audio/engine'
 import type { Instrument } from '../lib/instruments'
@@ -13,17 +14,6 @@ import { fretMidi } from '../lib/music/notes'
 import { COLS_PER_MEASURE, emptyMeasure, emptyProject, type CellValue, type TabProject } from '../lib/tab/types'
 
 const MAX_UNDO = 60
-const storageKey = (instrument: Instrument) => `zikof-tab-project-${instrument.id}`
-
-function loadProject(instrument: Instrument): TabProject {
-  try {
-    const project = JSON.parse(localStorage.getItem(storageKey(instrument)) ?? 'null') as TabProject | null
-    if (project?.measures?.length && project.measures.every((m) => m.cells.length === instrument.numStrings)) return project
-  } catch {
-    /* sauvegarde illisible : on repart d'une tablature vide */
-  }
-  return emptyProject(instrument.numStrings)
-}
 
 /** Une tablature par instrument : changer d'instrument remonte un éditeur neuf. */
 export default function TabEditorPage() {
@@ -33,17 +23,17 @@ export default function TabEditorPage() {
 
 function TabEditor({ instrument }: { instrument: Instrument }) {
   const { naming } = useAppSettings()
-  const [project, setProject] = useState(() => loadProject(instrument))
+  const [project, setProject] = usePersistentState<TabProject>(
+    `tab-project-${instrument.id}`,
+    emptyProject(instrument.numStrings),
+    (p) => p?.measures?.length > 0 && p.measures.every((m) => m.cells.length === instrument.numStrings),
+  )
   const [history, setHistory] = useState<TabProject['measures'][]>([])
   const [selected, setSelected] = useState<Selection | null>(null)
   /** Chiffres déjà tapés dans la case, pour saisir 10 à 24 en deux temps. */
   const [draft, setDraft] = useState('')
   const [metronomeOn, setMetronomeOn] = useState(true)
   const { measures, bpm } = project
-
-  useEffect(() => {
-    localStorage.setItem(storageKey(instrument), JSON.stringify(project))
-  }, [instrument, project])
 
   const { playing, step, toggle } = useSequencer({
     bpm,
