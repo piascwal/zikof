@@ -1,45 +1,56 @@
 import { NavLink } from 'react-router-dom'
-import { Grid3x3, AudioWaveform, Triangle, ListMusic, BookOpen, Timer } from 'lucide-react'
+import { AudioLines, BookOpen, Grid3x3, House, ListMusic, Mic, Timer, Zap } from 'lucide-react'
 
-const items = [
-  { to: '/accords', label: 'Accords', icon: Grid3x3 },
-  { to: '/gammes', label: 'Gammes', icon: AudioWaveform },
-  { to: '/triades', label: 'Triades', icon: Triangle },
-  { to: '/tablature', label: 'Tab', icon: ListMusic },
-  { to: '/theorie', label: 'Théorie', icon: BookOpen },
-  { to: '/metronome', label: 'Métro', icon: Timer },
+interface Item {
+  to: string
+  label: string
+  icon: typeof House
+  /** Autres adresses qui appartiennent au même onglet. */
+  also?: string[]
+  /** Visible seulement dans le rail latéral, faute de place en bas d'un téléphone. */
+  railOnly?: boolean
+}
+
+const items: Item[] = [
+  { to: '/', label: 'Accueil', icon: House },
+  { to: '/accords', label: 'Accords', icon: Grid3x3, also: ['/triades'] },
+  { to: '/gammes', label: 'Gammes', icon: AudioLines },
+  { to: '/jam', label: 'Jam', icon: Zap },
+  { to: '/metronome', label: 'Tempo', icon: Timer, also: ['/rythmiques'] },
+  { to: '/tablature', label: 'Tab', icon: ListMusic, railOnly: true },
+  { to: '/theorie', label: 'Théorie', icon: BookOpen, railOnly: true },
+  { to: '/accordeur', label: 'Accordeur', icon: Mic, railOnly: true },
 ]
 
-export function NavBar() {
+export function NavBar({ path }: { path: string }) {
   return (
     <nav
-      className="
-        order-last shrink-0 flex bg-surface/95 backdrop-blur border-border
-        border-t safe-bottom safe-left safe-right
-        landscape:order-first landscape:w-[68px] landscape:flex-col landscape:border-t-0 landscape:border-r
-      "
+      aria-label="Navigation principale"
+      className="order-last shrink-0 border-t border-border bg-surface safe-bottom landscape:order-first landscape:w-[84px] landscape:overflow-y-auto landscape:border-r landscape:border-t-0 landscape:safe-x no-scrollbar"
     >
-      <ul className="flex w-full landscape:flex-col landscape:h-full landscape:justify-center landscape:gap-1 landscape:py-4">
-        {items.map(({ to, label, icon: Icon }) => (
-          <li key={to} className="flex-1 landscape:flex-none">
-            <NavLink
-              to={to}
-              className={({ isActive }) =>
-                [
-                  'flex flex-col items-center justify-center gap-1 py-2 landscape:py-2.5 text-[10px] font-medium transition-colors',
-                  isActive ? 'text-accent-strong' : 'text-text-faint hover:text-text-muted',
-                ].join(' ')
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={18} strokeWidth={isActive ? 2.25 : 1.75} />
-                  <span className="landscape:hidden">{label}</span>
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
+      <ul className="mx-auto flex max-w-lg landscape:min-h-full landscape:flex-col landscape:justify-center">
+        {items.map(({ to, label, icon: Icon, also, railOnly }) => {
+          const active = path === to || (also?.includes(path) ?? false)
+          return (
+            <li key={to} className={`flex-1 landscape:flex-none ${railOnly ? 'hidden landscape:block' : ''}`}>
+              <NavLink
+                to={to}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-semibold transition-colors landscape:h-[52px] landscape:gap-0.5 ${
+                  active ? 'text-text' : 'text-text-faint hover:text-text-muted'
+                }`}
+              >
+                <span
+                  className={`absolute left-1/2 top-0 h-[3px] w-10 -translate-x-1/2 bg-accent transition-opacity landscape:left-0 landscape:top-1/2 landscape:h-8 landscape:w-[3px] landscape:-translate-y-1/2 landscape:translate-x-0 ${
+                    active ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                <Icon size={22} strokeWidth={active ? 2.4 : 1.9} className={active ? 'text-accent' : ''} />
+                {label}
+              </NavLink>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

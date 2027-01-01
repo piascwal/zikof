@@ -3,6 +3,9 @@ import { getAudioContext } from '../lib/audio/engine'
 import { autoCorrelate, pitchInfoFromFrequency } from '../lib/audio/pitchDetect'
 import type { Instrument } from '../lib/instruments/types'
 
+/** La corde s'éteint vite : on garde la dernière mesure affichée un instant. */
+const HOLD_MS = 1200
+
 export interface TunerReading {
   frequency: number
   midi: number
@@ -26,6 +29,7 @@ export function useTuner(instrument: Instrument) {
   const bufRef = useRef<Float32Array<ArrayBuffer> | null>(null)
   const smoothedCentsRef = useRef(0)
   const frameRef = useRef(0)
+  const lastRef = useRef({ midi: -1, at: 0 })
 
   function loop() {
     const analyser = analyserRef.current
@@ -38,7 +42,10 @@ export function useTuner(instrument: Instrument) {
       const freq = autoCorrelate(buf, getAudioContext().sampleRate)
       if (freq !== -1 && freq > 25 && freq < 1600) {
         const { roundedMidi, cents } = pitchInfoFromFrequency(freq)
-        smoothedCentsRef.current += (cents - smoothedCentsRef.current) * 0.35
+        // Nouvelle corde : on repart de sa mesure au lieu de glisser depuis l'ancienne.
+        if (roundedMidi !== lastRef.current.midi) smoothedCentsRef.current = cents
+        else smoothedCentsRef.current += (cents - smoothedCentsRef.current) * 0.35
+        lastRef.current = { midi: roundedMidi, at: performance.now() }
         const tuning = instrumentRef.current.tuning
         let closest = 0
         let best = Infinity
@@ -50,7 +57,8 @@ export function useTuner(instrument: Instrument) {
           }
         })
         setReading({ frequency: freq, midi: roundedMidi, cents: Math.round(smoothedCentsRef.current), closestString: closest })
-      } else {
+      } else if (performance.now() - lastRef.current.at > HOLD_MS) {
+        lastRef.current.midi = -1
         setReading(null)
       }
     }

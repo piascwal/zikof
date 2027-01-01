@@ -1,26 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import '@fontsource-variable/big-shoulders';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
 @import 'tailwindcss';
 
+/*
+ * Direction : un ampli à lampes. Fond tolex noir chaud, façade crème, voyants
+ * ambrés. L'accent reprend une teinte de guitare : rouge vif pour la guitare,
+ * vert « surf » pour le ukulélé.
+ */
 @theme {
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --font-sans: 'Barlow', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Big Shoulders Variable', 'Arial Narrow', Impact, sans-serif;
 
-  --color-bg: #0a0c11;
-  --color-surface: #12151c;
-  --color-surface-2: #171b24;
-  --color-surface-3: #1e2330;
-  --color-border: #242a37;
-  --color-border-strong: #333a4a;
-  --color-text: #e8eaf0;
-  --color-text-muted: #8b93a8;
-  --color-text-faint: #575f72;
-  --color-accent: #5b8fc9;
-  --color-accent-strong: #82b1e8;
-  --color-accent-soft: #17233a;
-  --color-danger: #d9727f;
-  --color-string: #4a5165;
-
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --color-bg: #110d0c;
+  --color-surface: #1b1513;
+  --color-surface-2: #271f1b;
+  --color-surface-3: #372c26;
+  --color-border: #33291f;
+  --color-border-strong: #5a493d;
+  --color-text: #f7eedf;
+  --color-text-muted: #bfae9d;
+  --color-text-faint: #958474;
+  --color-accent: #ff4b2e;
+  --color-accent-strong: #ff8a6e;
+  --color-accent-soft: #3a1710;
+  --color-on-accent: #1c0603;
+  --color-cream: #ecdfc4;
+  --color-ink: #1f1712;
+  --color-lamp: #ffb640;
+  --color-danger: #ff9a8a;
 }
 
 :root {
@@ -28,9 +38,10 @@
 }
 
 :root[data-instrument='ukulele'] {
-  --color-accent: #c98a4f;
-  --color-accent-strong: #e3ac74;
-  --color-accent-soft: #2a2013;
+  --color-accent: #2fc49c;
+  --color-accent-strong: #72e3c3;
+  --color-accent-soft: #0f2f27;
+  --color-on-accent: #04170f;
 }
 
 * {
@@ -49,50 +60,97 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  min-height: 100svh;
   overflow-x: hidden;
 }
 
-#root {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-}
-
-::selection {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
-  border-radius: 4px;
+button,
+a,
+input {
+  font-family: inherit;
+  touch-action: manipulation;
 }
 
 button {
-  font-family: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.safe-top {
-  padding-top: env(safe-area-inset-top);
+:focus-visible {
+  outline: 2px solid var(--color-lamp);
+  outline-offset: 2px;
 }
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
-.safe-left {
+
+/* Toile de façade d'ampli : trame tissée. */
+.grille {
+  background-color: #1a1310;
+  background-image:
+    repeating-linear-gradient(45deg, rgb(236 223 196 / 0.055) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.5) 0 2px, transparent 2px 5px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Une corde pincée : oscillation latérale qui s'amortit. */
+.string-v {
+  animation: twang-v 0.7s linear;
+}
+@keyframes twang-v {
+  0% { transform: translateX(0); }
+  6% { transform: translateX(2.4px); }
+  14% { transform: translateX(-2.2px); }
+  22% { transform: translateX(1.9px); }
+  32% { transform: translateX(-1.5px); }
+  44% { transform: translateX(1.1px); }
+  58% { transform: translateX(-0.7px); }
+  76% { transform: translateX(0.3px); }
+  100% { transform: translateX(0); }
+}
+
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90svh;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: var(--color-surface);
+  border-radius: 14px 14px 0 0;
+}
+dialog.sheet[open] {
+  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+@keyframes sheet-in {
+  from { transform: translateY(40px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .string-v,
+  dialog.sheet[open] {
+    animation: none;
+  }
+}
+
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-x {
   padding-left: env(safe-area-inset-left);
-}
-.safe-right {
   padding-right: env(safe-area-inset-right);
 }

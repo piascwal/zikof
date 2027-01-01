@@ -1,263 +1,236 @@
-import { useState } from 'react'
-import { Play } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Play } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
-import { IntervalStrip } from '../components/theory/IntervalStrip'
 import { ChordStackDiagram } from '../components/theory/ChordStackDiagram'
-import { noteName, intervalLabel, pc } from '../lib/music/notes'
-import { CHORD_QUALITIES } from '../lib/music/chordTypes'
-import { SCALE_MODES } from '../lib/music/scales'
-import { INTERVALS, MAJOR_SCALE_DEGREES, PROGRESSIONS, formatStep } from '../lib/music/theory'
-import { TRIAD_QUALITIES } from '../lib/music/triads'
-import { getAudioContext, pluckNote } from '../lib/audio/engine'
+import { IntervalRuler } from '../components/theory/IntervalRuler'
+import { ChipRow, IconButton, SectionTitle, Segmented } from '../components/ui/Controls'
+import { RootPicker } from '../components/ui/RootPicker'
 import { useAppSettings } from '../context/AppSettings'
+import { isRoot, remember, usePersistentState } from '../hooks/usePersistentState'
+import { playChordMidis } from '../lib/audio/engine'
+import { chordRootNames, spaced } from '../lib/labels'
+import { CHORD_QUALITIES, chordLabel, chordToneNames } from '../lib/music/chords'
+import { pc, type NoteNaming } from '../lib/music/notes'
+import { SCALE_MODES, scaleToneNames } from '../lib/music/scales'
+import { INTERVALS, MAJOR_SCALE_DEGREES, PROGRESSIONS, formatStep, majorKeyChordNames, stepsBetween } from '../lib/music/theory'
+import { spelledNames } from '../lib/music/spelling'
+import { TRIAD_QUALITIES } from '../lib/music/triads'
 
-const QUALITY_LABEL: Record<'maj' | 'min' | 'dim', string> = {
-  maj: 'Majeur',
-  min: 'Mineur',
-  dim: 'Diminué',
-}
+const TABS = [
+  { id: 'intervals', label: 'Intervalles' },
+  { id: 'chords', label: 'Accords' },
+  { id: 'scales', label: 'Gammes' },
+  { id: 'key', label: 'Tonalité' },
+] as const
+type TabId = (typeof TABS)[number]['id']
 
-const ROOT_MIDI_BASE = 60 // C4
+const BASE = 48 // Do2 : registre médium de la guitare
+const QUALITY_LABEL = { maj: 'Majeur', min: 'Mineur', dim: 'Diminué' }
 
-function playIntervals(root: number, intervals: number[], arpeggiate: boolean) {
-  const ac = getAudioContext()
-  const start = ac.currentTime + 0.02
-  const gap = arpeggiate ? 0.22 : 0.03
-  intervals.forEach((iv, i) => {
-    pluckNote(ROOT_MIDI_BASE + root + iv, start + i * gap, 1.3, 0.7)
-  })
-}
-
-/** Melodic playback: root note, then the target note. */
-function playInterval(root: number, semitones: number) {
-  const ac = getAudioContext()
-  const start = ac.currentTime + 0.02
-  pluckNote(ROOT_MIDI_BASE + root, start, 0.9, 0.7)
-  pluckNote(ROOT_MIDI_BASE + root + semitones, start + 0.5, 1.1, 0.7)
-}
-
-function playProgression(root: number, indices: number[]) {
-  const ac = getAudioContext()
-  indices.forEach((di, i) => {
-    const degree = MAJOR_SCALE_DEGREES[di]
-    const chordRoot = pc(root + degree.semitones)
-    const triad = TRIAD_QUALITIES.find((q) => q.id === degree.quality)!
-    const start = ac.currentTime + 0.02 + i * 0.75
-    triad.intervals.forEach((iv, j) => {
-      pluckNote(ROOT_MIDI_BASE + chordRoot + iv, start + j * 0.02, 0.8, 0.65)
-    })
-  })
-}
+const playFrom = (root: number, intervals: number[], gap: number) => playChordMidis(intervals.map((iv) => BASE + root + iv), gap)
 
 export default function TheoryPage() {
   const { naming } = useAppSettings()
-  const [root, setRoot] = useState(0)
-  const [diagramQuality, setDiagramQuality] = useState('maj')
+  const [root, setRoot] = usePersistentState<number>('theory-root', 0, isRoot)
+  const [tab, setTab] = usePersistentState<TabId>('theory-tab', 'intervals', (id) => TABS.some((t) => t.id === id))
 
   return (
-    <div className="flex flex-col">
-      <PageHeader title="Théorie" subtitle="Comment se construisent accords et gammes" />
-
-      <div className="border-b border-border px-4 py-3 landscape:px-5">
-        <p className="mb-2.5 text-[12.5px] leading-relaxed text-text-muted">
-          Un accord ou une gamme se construit en empilant des intervalles au-dessus d'une fondamentale.
-          Un intervalle se mesure en tons (t) et demi-tons (½t) : deux notes voisines sur le manche sont
-          séparées d'un demi-ton. Choisis une fondamentale pour entendre chaque formule.
-        </p>
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-12">
-          {Array.from({ length: 12 }, (_, i) => (
-            <button
-              key={i}
-              onClick={() => setRoot(i)}
-              className={[
-                'rounded-md py-2 text-[13px] font-medium transition-colors',
-                root === i ? 'bg-accent text-[#0a0c11]' : 'bg-surface-2 text-text-muted hover:bg-surface-3',
-              ].join(' ')}
-            >
-              {noteName(i, naming)}
-            </button>
-          ))}
-        </div>
+    <>
+      <PageHeader title="Théorie" back />
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-8">
+        <Segmented label="Chapitre" options={TABS} value={tab} onChange={setTab} />
+        <RootPicker root={root} names={chordRootNames('maj', naming)} onChange={setRoot} label={tab === 'key' ? 'Tonalité' : 'Fondamentale'} />
+        {tab === 'intervals' && <Intervals root={root} />}
+        {tab === 'chords' && <Chords root={root} />}
+        {tab === 'scales' && <Scales root={root} naming={naming} />}
+        {tab === 'key' && <Key root={root} />}
       </div>
+    </>
+  )
+}
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 landscape:px-5">
-        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-text-faint">Intervalles</h2>
-        <p className="mb-2.5 text-[12px] text-text-muted">
-          La brique de base : la distance entre deux notes. Tous les accords et gammes ci-dessous ne sont
-          que des empilements de ces intervalles au-dessus de la fondamentale.
-        </p>
-        <div className="mb-6 divide-y divide-border rounded-lg border border-border bg-surface">
-          {INTERVALS.map((iv) => (
-            <div key={iv.semitones} className="flex items-center gap-3 px-3.5 py-2.5">
-              <span className="flex h-8 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[11px] font-semibold text-text">
-                {iv.symbol}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12.5px] font-medium text-text">{iv.name}</p>
-                <p className="text-[10.5px] text-text-faint">
-                  {iv.semitones === 0 ? '—' : `${formatStep(iv.semitones)}t`} · {noteName(root, naming)} → {noteName(pc(root + iv.semitones), naming)}
-                </p>
-              </div>
-              <button
-                onClick={() => playInterval(root, iv.semitones)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
-              >
-                <Play size={13} fill="currentColor" />
-              </button>
-            </div>
-          ))}
-        </div>
+/** Nom de la note d'arrivée, orthographié d'après l'intervalle (b3 de Do = Mib). */
+function intervalNote(root: number, semitones: number, symbol: string, naming: NoteNaming): string {
+  const degree = semitones % 12 === 0 ? '1' : symbol.split(' ')[0]
+  return spelledNames(root, [degree], naming)[0]
+}
 
-        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
-          Comment se construit un accord
-        </h2>
-        <p className="mb-2.5 text-[12px] text-text-muted">
-          On empile des notes au-dessus de la fondamentale, une à une, chacune séparée de la précédente
-          par un intervalle précis. Choisis un type d'accord pour voir sa construction, étage par étage.
-        </p>
-        <div className="mb-2.5 -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 landscape:-mx-5 landscape:px-5">
-          {CHORD_QUALITIES.map((q) => (
-            <button
-              key={q.id}
-              onClick={() => setDiagramQuality(q.id)}
-              className={[
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-                diagramQuality === q.id
-                  ? 'bg-surface-3 text-accent-strong ring-1 ring-inset ring-accent/40'
-                  : 'bg-surface-2 text-text-muted hover:bg-surface-3',
-              ].join(' ')}
-            >
-              {noteName(root, naming)}
-              {q.symbol}
-            </button>
-          ))}
-        </div>
-        <div className="mb-6 rounded-lg border border-border bg-surface py-2">
-          <ChordStackDiagram
-            root={root}
-            intervals={CHORD_QUALITIES.find((q) => q.id === diagramQuality)!.intervals}
-            naming={naming}
-          />
-        </div>
-
-        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-text-faint">Accords</h2>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 landscape:grid-cols-3">
-          {CHORD_QUALITIES.map((q) => (
-            <div key={q.id} className="rounded-lg border border-border bg-surface px-4 py-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[13.5px] font-semibold text-text">
-                    {noteName(root, naming)}
-                    {q.symbol}
-                  </p>
-                  <p className="text-[11px] text-text-faint">
-                    {q.label} · {q.intervals.map((iv) => intervalLabel(iv)).join(' – ')}
-                  </p>
-                </div>
-                <button
-                  onClick={() => playIntervals(root, q.intervals, false)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
-                >
-                  <Play size={13} fill="currentColor" />
-                </button>
-              </div>
-              <IntervalStrip root={root} intervals={q.intervals} naming={naming} />
-            </div>
-          ))}
-        </div>
-
-        <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wider text-text-faint">Gammes</h2>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 landscape:grid-cols-3">
-          {SCALE_MODES.map((m) => (
-            <div key={m.id} className="rounded-lg border border-border bg-surface px-4 py-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[13.5px] font-semibold text-text">
-                    {noteName(root, naming)} {m.label}
-                  </p>
-                  <p className="text-[11px] text-text-faint">
-                    {m.intervals.map((iv) => intervalLabel(iv)).join(' – ')}
-                  </p>
-                </div>
-                <button
-                  onClick={() => playIntervals(root, m.intervals, true)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
-                >
-                  <Play size={13} fill="currentColor" />
-                </button>
-              </div>
-              <IntervalStrip root={root} intervals={m.intervals} naming={naming} />
-            </div>
-          ))}
-        </div>
-
-        <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
-          Degrés de la gamme majeure
-        </h2>
-        <p className="mb-2.5 text-[12px] text-text-muted">
-          En empilant des tierces sur chaque note de la gamme majeure, on obtient un accord par degré —
-          la base de toutes les progressions (ex. I – IV – V).
-        </p>
-        <div className="mb-6 divide-y divide-border rounded-lg border border-border bg-surface">
-          {MAJOR_SCALE_DEGREES.map((d) => {
-            const degreeRoot = pc(root + d.semitones)
-            const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
-            return (
-              <div key={d.roman} className="flex items-center gap-3 px-3.5 py-2.5">
-                <span className="flex h-8 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[12px] font-semibold text-text">
-                  {d.roman}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-medium text-text">
-                    {d.frenchName} · {noteName(degreeRoot, naming)}
-                    {triad.symbol}
-                  </p>
-                  <p className="text-[10.5px] text-text-faint">{QUALITY_LABEL[d.quality]}</p>
-                </div>
-                <button
-                  onClick={() => playIntervals(degreeRoot, triad.intervals, false)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
-                >
-                  <Play size={13} fill="currentColor" />
-                </button>
-              </div>
-            )
-          })}
-        </div>
-
-        <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wider text-text-faint">
-          Progressions courantes par style
-        </h2>
-        <p className="mb-2.5 text-[12px] text-text-muted">
-          Certains enchaînements de degrés reviennent sans cesse selon le style — les mêmes couleurs
-          harmoniques, transposées dans n'importe quelle tonalité.
-        </p>
-        <div className="mb-6 divide-y divide-border rounded-lg border border-border bg-surface">
-          {PROGRESSIONS.map((p) => {
-            const chordNames = p.degreeIndices.map((di) => {
-              const d = MAJOR_SCALE_DEGREES[di]
-              const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
-              return `${noteName(pc(root + d.semitones), naming)}${triad.symbol}`
-            })
-            return (
-              <div key={p.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-medium text-text">{p.style}</p>
-                  <p className="text-[10.5px] text-text-faint">
-                    {p.roman} · {chordNames.join(' – ')}
-                  </p>
-                </div>
-                <button
-                  onClick={() => playProgression(root, p.degreeIndices)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted hover:bg-accent-soft hover:text-accent-strong"
-                >
-                  <Play size={13} fill="currentColor" />
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+function Intro({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="max-w-[62ch]">
+      <SectionTitle>{title}</SectionTitle>
+      <p className="mt-1.5 text-[16px] leading-relaxed text-text-muted">{children}</p>
     </div>
+  )
+}
+
+function Listen({ what, onClick }: { what: string; onClick: () => void }) {
+  return (
+    <IconButton label={`Écouter : ${what}`} onClick={onClick}>
+      <Play size={17} fill="currentColor" />
+    </IconButton>
+  )
+}
+
+function Intervals({ root }: { root: number }) {
+  const { naming } = useAppSettings()
+  return (
+    <>
+      <Intro title="La distance entre deux notes">
+        Tout part de là. Deux cases voisines sur une corde sont séparées d'un demi-ton ; deux demi-tons font un ton. Écoute
+        la couleur de chaque distance depuis {chordRootNames('maj', naming)[root]}.
+      </Intro>
+      <ul className="grid gap-x-10 landscape:grid-cols-2">
+        {INTERVALS.map((iv) => (
+          <li key={iv.semitones} className="flex items-center gap-3 border-b border-border py-2.5">
+            <span className="w-14 shrink-0 font-display text-[22px] font-extrabold leading-none">{intervalNote(root, iv.semitones, iv.symbol, naming)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold leading-tight">{iv.name}</span>
+              <span className="text-[14px] text-text-faint">
+                {iv.symbol}
+                {iv.semitones > 0 && `, ${formatStep(iv.semitones)} ${iv.semitones < 4 ? 'ton' : 'tons'}`}
+              </span>
+            </span>
+            <Listen what={iv.name} onClick={() => playFrom(root, [0, iv.semitones], 0.5)} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function Chords({ root }: { root: number }) {
+  const { naming } = useAppSettings()
+  const [id, setId] = useState('maj')
+  const quality = CHORD_QUALITIES.find((q) => q.id === id) ?? CHORD_QUALITIES[0]
+  const label = chordLabel(root, quality.id, naming)
+  const names = chordToneNames(root, quality.id, naming)
+
+  return (
+    <>
+      <Intro title="Un accord, étage par étage">
+        On empile des notes au-dessus de la fondamentale. C'est l'écart entre les étages qui donne sa couleur à l'accord :
+        bouge un seul étage d'un demi-ton, et majeur devient mineur.
+      </Intro>
+      <ChipRow
+        label="Type d'accord"
+        options={CHORD_QUALITIES.map((q) => ({ id: q.id, label: chordLabel(root, q.id, naming) }))}
+        value={quality.id}
+        onChange={(next) => {
+          setId(next)
+          playFrom(root, CHORD_QUALITIES.find((q) => q.id === next)!.intervals, 0.03)
+        }}
+      />
+      <div className="grid items-center gap-6 landscape:grid-cols-2">
+        <ChordStackDiagram intervals={quality.intervals} degrees={quality.degrees} names={names} />
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-display text-[40px] font-black leading-none">{label}</p>
+              <p className="mt-1 text-[16px] text-text-muted">{quality.label}</p>
+            </div>
+            <Listen what={label} onClick={() => playFrom(root, quality.intervals, 0.25)} />
+          </div>
+          <IntervalRuler intervals={quality.intervals} degrees={quality.degrees} names={names} />
+          <Link
+            to="/accords"
+            onClick={() => {
+              remember('chord-root', root)
+              remember('chord-quality', quality.id)
+            }}
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent-strong"
+          >
+            Voir {label} sur le manche <ArrowRight size={18} />
+          </Link>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Scales({ root, naming }: { root: number; naming: 'letters' | 'solfege' }) {
+  return (
+    <>
+      <Intro title="Une gamme, c'est un choix de notes">
+        Sur les douze notes disponibles, une gamme en garde cinq à sept. L'ordre des tons et demi-tons fait son caractère.
+      </Intro>
+      <ul className="grid gap-x-10 landscape:grid-cols-2">
+        {SCALE_MODES.map((m) => (
+          <li key={m.id} className="border-b border-border py-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[17px] font-semibold leading-tight">{m.label}</p>
+                <p className="text-[14px] text-text-faint">Écarts en tons : {spaced(stepsBetween([...m.intervals, 12]))}</p>
+              </div>
+              <Listen what={m.label} onClick={() => playFrom(root, [...m.intervals, 12], 0.26)} />
+            </div>
+            <IntervalRuler intervals={m.intervals} degrees={m.degrees} names={scaleToneNames(root, m.id, naming)} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function Key({ root }: { root: number }) {
+  const { naming } = useAppSettings()
+  const key = chordRootNames('maj', naming)[root]
+  const chordNames = majorKeyChordNames(root, naming)
+  return (
+    <>
+      <Intro title={`Les accords de ${key} majeur`}>
+        En empilant des tierces sur chaque note de la gamme, on obtient sept accords qui vont ensemble. On les numérote en
+        chiffres romains : majuscule pour majeur, minuscule pour mineur.
+      </Intro>
+      <ul className="grid grid-cols-4 gap-2 landscape:grid-cols-7">
+        {MAJOR_SCALE_DEGREES.map((d, i) => {
+          const chordRoot = pc(root + d.semitones)
+          const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
+          return (
+            <li key={d.roman}>
+              <button
+                type="button"
+                onClick={() => playFrom(chordRoot, triad.intervals, 0.03)}
+                className={`flex h-24 w-full flex-col items-center justify-center rounded-md transition-colors ${
+                  d.quality === 'maj' ? 'bg-cream text-ink hover:bg-text' : 'bg-surface-3 text-text hover:bg-border-strong'
+                }`}
+              >
+                <span className="text-[14px] font-semibold opacity-75">{d.roman}</span>
+                <span className="font-display text-[26px] font-black leading-tight">{chordNames[i]}</span>
+                <span className="text-[13px] opacity-75">{QUALITY_LABEL[d.quality]}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <Intro title="Les suites qu'on entend partout">
+        Quelques enchaînements de ces degrés reviennent dans des milliers de chansons. Lance-en un dans le Jam pour le jouer
+        en boucle.
+      </Intro>
+      <ul className="grid gap-x-10 landscape:grid-cols-2">
+        {PROGRESSIONS.map((p) => (
+          <li key={p.id} className="border-b border-border">
+            <Link
+              to="/jam"
+              onClick={() => {
+                remember('jam-root', root)
+                remember('jam-progression', p.id)
+              }}
+              className="flex min-h-[68px] items-center gap-3 py-2"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[17px] font-semibold leading-tight">{p.style}</span>
+                <span className="text-[15px] text-text-muted">
+                  {spaced(p.degreeIndices.map((di) => chordNames[di]))}
+                </span>
+              </span>
+              <span className="text-[14px] text-text-faint">{p.roman}</span>
+              <ArrowRight size={18} className="shrink-0 text-text-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

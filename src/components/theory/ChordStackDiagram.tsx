@@ -1,36 +1,32 @@
-import { noteName, intervalLabel, pc, type NoteNaming, type PitchClass } from '../../lib/music/notes'
 import { stepsBetween } from '../../lib/music/theory'
 
+/** L'accord monté comme un mur d'amplis : une tête par note, l'écart entre chaque étage. */
 export function ChordStackDiagram({
-  root,
   intervals,
-  naming,
+  degrees,
+  names,
 }: {
-  root: PitchClass
   intervals: number[]
-  naming: NoteNaming
+  degrees: string[]
+  names: string[]
 }) {
   const steps = stepsBetween(intervals)
-  const order = intervals.map((_, i) => i).reverse() // top = highest note
+  const order = intervals.map((_, i) => i).reverse()
 
   return (
-    <div className="flex flex-col items-center py-2">
-      {order.map((idx) => (
-        <div key={idx} className="flex flex-col items-center">
-          <div className="flex h-11 w-20 flex-col items-center justify-center rounded-lg border border-border-strong bg-surface-3">
-            <span className="text-[14px] font-semibold leading-none text-text">
-              {noteName(pc(root + intervals[idx]), naming)}
+    <div className="mx-auto w-full max-w-[300px]">
+      {order.map((i) => (
+        <div key={i}>
+          <div className="grille flex h-16 items-center justify-between rounded-md border-2 border-border-strong px-4">
+            <span className="font-display text-[32px] font-black leading-none">{names[i]}</span>
+            <span className={`rounded-sm px-2 py-0.5 text-[15px] font-bold ${i === 0 ? 'bg-accent text-on-accent' : 'bg-cream text-ink'}`}>
+              {degrees[i]}
             </span>
-            <span className="mt-1 text-[9px] leading-none text-text-faint">{intervalLabel(intervals[idx])}</span>
           </div>
-          {idx > 0 && (
-            <div className="flex flex-col items-center">
-              <div className="h-2.5 w-px bg-border-strong" />
-              <span className="my-0.5 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent-strong">
-                {steps[idx - 1]}t
-              </span>
-              <div className="h-2.5 w-px bg-border-strong" />
-            </div>
+          {i > 0 && (
+            <p className="py-1 text-center text-[14px] text-text-muted">
+              {steps[i - 1]} {steps[i - 1] === '½' || steps[i - 1] === '1' || steps[i - 1] === '1½' ? 'ton' : 'tons'}
+            </p>
           )}
         </div>
       ))}
