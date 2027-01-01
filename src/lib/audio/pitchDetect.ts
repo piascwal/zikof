@@ -1,55 +1,67 @@
+/** Lowest pitch looked for, comfortably under the guitar's low E (82.4 Hz). */
+const MIN_FREQUENCY = 60
+/** Below this level the signal is treated as silence. Phone mics deliver quiet signals without gain control. */
+const SILENCE_RMS = 0.003
+/** How periodic the signal must be (1 = perfectly) to be reported as a note. */
+const MIN_CLARITY = 0.8
+/** The first peak this close to the best one is the fundamental; later ones are its multiples. */
+const PEAK_RATIO = 0.9
+
 /**
- * Autocorrelation-based pitch detector (ACF + parabolic interpolation).
+ * Pitch detector based on the normalized square difference function (McLeod).
  * Returns the fundamental frequency in Hz, or -1 if no clear pitch is found.
  */
 export function autoCorrelate(buf: Float32Array<ArrayBuffer>, sampleRate: number): number {
-  const SIZE = buf.length
+  const size = buf.length
+  let mean = 0
+  for (let i = 0; i < size; i++) mean += buf[i]
+  mean /= size
 
-  let rms = 0
-  for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i]
-  rms = Math.sqrt(rms / SIZE)
-  if (rms < 0.01) return -1 // too quiet / silence
+  const x = new Float32Array(size)
+  let energy = 0
+  for (let i = 0; i < size; i++) {
+    x[i] = buf[i] - mean
+    energy += x[i] * x[i]
+  }
+  if (Math.sqrt(energy / size) < SILENCE_RMS) return -1
 
-  // Trim leading/trailing near-silence so the autocorrelation window is centered on signal.
-  const threshold = 0.2
-  let start = 0
-  let end = SIZE - 1
-  while (start < SIZE / 2 && Math.abs(buf[start]) < threshold) start++
-  while (end > SIZE / 2 && Math.abs(buf[end]) < threshold) end--
-  const trimmed = buf.subarray(start, end)
-  const n = trimmed.length
-  if (n < 8) return -1
-
-  const c = new Float32Array(n)
-  for (let lag = 0; lag < n; lag++) {
+  // Keep at least a quarter of the window overlapping, whatever the sample rate.
+  const maxLag = Math.min(Math.ceil(sampleRate / MIN_FREQUENCY), Math.floor(size * 0.75))
+  const nsdf = new Float32Array(maxLag + 1)
+  let norm = 2 * energy
+  for (let lag = 0; lag <= maxLag; lag++) {
     let sum = 0
-    for (let i = 0; i < n - lag; i++) sum += trimmed[i] * trimmed[i + lag]
-    c[lag] = sum
+    for (let i = 0; i < size - lag; i++) sum += x[i] * x[i + lag]
+    nsdf[lag] = norm > 0 ? (2 * sum) / norm : 0
+    norm -= x[lag] * x[lag] + x[size - 1 - lag] * x[size - 1 - lag]
   }
 
-  let d = 0
-  while (d < n - 1 && c[d] > c[d + 1]) d++
-
-  let maxVal = -1
-  let maxPos = -1
-  for (let i = d; i < n; i++) {
-    if (c[i] > maxVal) {
-      maxVal = c[i]
-      maxPos = i
+  // Highest point of each positive lobe after the one around lag 0.
+  const peaks: number[] = []
+  let lag = 1
+  while (lag < maxLag && nsdf[lag] > 0) lag++
+  while (lag < maxLag) {
+    while (lag < maxLag && nsdf[lag] <= 0) lag++
+    let peak = -1
+    while (lag < maxLag && nsdf[lag] > 0) {
+      const isMaximum = nsdf[lag] > nsdf[lag - 1] && nsdf[lag] >= nsdf[lag + 1]
+      if (isMaximum && (peak < 0 || nsdf[lag] > nsdf[peak])) peak = lag
+      lag++
     }
+    if (peak > 0) peaks.push(peak)
   }
-  if (maxPos <= 0) return -1
+  if (peaks.length === 0) return -1
+
+  const best = Math.max(...peaks.map((p) => nsdf[p]))
+  if (best < MIN_CLARITY) return -1
+  const period = peaks.find((p) => nsdf[p] >= best * PEAK_RATIO)!
 
   // Parabolic interpolation around the peak for sub-sample precision.
-  const x1 = c[maxPos - 1] ?? c[maxPos]
-  const x2 = c[maxPos]
-  const x3 = c[maxPos + 1] ?? c[maxPos]
-  const a = (x1 + x3 - 2 * x2) / 2
-  const b = (x3 - x1) / 2
-  const t0 = a ? maxPos - b / (2 * a) : maxPos
-
-  if (t0 <= 0) return -1
-  return sampleRate / t0
+  const left = nsdf[period - 1]
+  const right = nsdf[period + 1]
+  const curvature = left + right - 2 * nsdf[period]
+  const offset = curvature ? (left - right) / (2 * curvature) : 0
+  return sampleRate / (period + offset)
 }
 
 export interface PitchInfo {

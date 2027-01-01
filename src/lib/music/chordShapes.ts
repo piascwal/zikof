@@ -3,6 +3,12 @@ import { pc, type PitchClass } from './notes'
 export type FretValue = number | 'x'
 export type Frets = FretValue[] // index 0 = topmost string in tab/diagram ... index N-1 = bottom
 
+export interface Barre {
+  fret: number
+  from: number
+  to: number
+}
+
 export interface ChordVoicing {
   id: string
   root: PitchClass
@@ -10,127 +16,142 @@ export interface ChordVoicing {
   frets: Frets
   baseFret: number
   shapeName: string
-  barre?: { fret: number; from: number; to: number }
+  barre?: Barre
+  /** Suggested finger per string: 1 = index ... 4 = little finger, null if open or muted. */
+  fingers?: (number | null)[]
 }
 
 interface ShapeTemplate {
-  family: string
   quality: string
-  naturalRoot: PitchClass
+  /** One character per string, as written in chord books: 'x32010'. */
+  frets: string
+  /** Root of the chord when played exactly as written. */
+  root: PitchClass
+  family: string
+  /** false: only usable as written, because it relies on its open strings. */
+  movable: boolean
+}
+
+type Row = [quality: string, frets: string, root: PitchClass]
+
+function shapes(family: string, movable: boolean, rows: Row[]): ShapeTemplate[] {
+  return rows.map(([quality, frets, root]) => ({ quality, frets, root, family, movable }))
+}
+
+const C = 0
+const D = 2
+const E = 4
+const F = 5
+const G = 7
+const A = 9
+const B = 11
+
+const OPEN = 'Position ouverte'
+
+// Every row is checked by chords.test.ts: right notes, root in the bass (guitar),
+// at most four fingers over four frets.
+const GUITAR_SHAPES: ShapeTemplate[] = [
+  ...shapes('Forme Mi', true, [
+    ['maj', '022100', E], ['min', '022000', E], ['5', '022xxx', E],
+    ['7', '020100', E], ['m7', '020000', E], ['maj7', '021100', E],
+    ['6', '3x243x', G], ['m6', '022020', E], ['sus4', '022200', E], ['7sus4', '020200', E],
+    ['9', '020102', E], ['m9', '020002', E], ['7#9', '020103', E],
+    ['m7b5', '3x332x', G], ['dim', '0120xx', E], ['dim7', '3x232x', G],
+  ]),
+  ...shapes('Forme La', true, [
+    ['maj', 'x02220', A], ['min', 'x02210', A], ['5', 'x022xx', A],
+    ['7', 'x02020', A], ['m7', 'x02010', A], ['maj7', 'x02120', A],
+    ['6', 'x02222', A], ['sus2', 'x02200', A], ['sus4', 'x02230', A], ['7sus4', 'x02030', A],
+    ['m7b5', 'x0101x', A], ['dim', 'x0121x', A], ['dim7', 'x3424x', C], ['aug', 'x0322x', A],
+  ]),
+  ...shapes('Forme Ré', true, [
+    ['maj', 'xx0232', D], ['min', 'xx0231', D], ['5', 'xx023x', D],
+    ['7', 'xx0212', D], ['m7', 'xx0211', D], ['maj7', 'xx0222', D],
+    ['6', 'xx0202', D], ['m6', 'xx0201', D], ['sus2', 'xx0230', D], ['sus4', 'xx0233', D],
+    ['7sus4', 'xx0213', D], ['m7b5', 'xx0111', D], ['dim', 'xx0131', D], ['dim7', 'xx0101', D],
+    ['aug', 'xx0332', D], ['maj7', 'xx3210', F], ['add9', 'xx3213', F],
+  ]),
+  ...shapes('Forme Do', true, [
+    ['maj', 'x32010', C], ['maj7', 'x32000', C], ['7', 'x3231x', C], ['aug', 'x3211x', C],
+    ['9', 'x32333', C], ['maj9', 'x3243x', C], ['m9', 'x3133x', C], ['7#9', 'x3234x', C],
+    ['add9', 'x32033', C], ['m6', 'x31213', C],
+  ]),
+  ...shapes('Forme Sol', true, [['maj', '320003', G]]),
+  ...shapes(OPEN, false, [
+    ['7', 'x32310', C], ['sus2', 'x30033', C], ['sus4', 'x33011', C],
+    ['aug', 'x32110', C], ['maj9', 'x32430', C], ['add9', 'x32030', C],
+    ['add9', 'x54230', D],
+    ['6', '022120', E], ['sus2', '024400', E], ['aug', '032110', E], ['add9', '022102', E],
+    ['maj9', '021102', E],
+    ['maj9', '103010', F],
+    ['7', '320001', G], ['maj7', '320002', G], ['6', '320000', G], ['sus2', '300033', G],
+    ['sus4', '330013', G], ['9', '300201', G], ['add9', '320203', G], ['7sus4', '330011', G], ['aug', '321003', G],
+    ['m6', 'x02212', A], ['9', 'x02423', A], ['m9', 'x02413', A], ['maj9', 'x02424', A],
+    ['add9', 'x02420', A],
+    ['7', 'x21202', B], ['m7', 'x20202', B],
+  ]),
+]
+
+// Strings, index 0..3: G, C, E, A. The G string is tuned high, so the lowest note
+// is rarely the root: as in every ukulele method, inversions are accepted.
+const UKULELE_SHAPES: ShapeTemplate[] = [
+  ...shapes('Forme Do', true, [
+    ['maj', '0003', C], ['min', '0333', C], ['7', '0001', C], ['maj7', '0002', C],
+    ['6', '0000', C], ['sus2', '0233', C], ['sus4', '0013', C], ['5', '0033', C], ['9', '0201', C], ['maj9', '0202', C],
+  ]),
+  ...shapes('Forme La', true, [
+    ['maj', '2100', A], ['min', '2000', A], ['7', '0100', A], ['m7', '0000', A],
+    ['maj7', '1100', A], ['sus4', '2200', A],
+  ]),
+  ...shapes('Forme Sol', true, [
+    ['maj', '0232', G], ['min', '0231', G], ['7', '0212', G], ['m7', '0211', G],
+    ['maj7', '0222', G], ['sus2', '0230', G], ['sus4', '0233', G], ['m7b5', '0111', G],
+    ['dim7', '0101', G], ['6', '0202', G],
+  ]),
+  ...shapes('Forme Fa', true, [
+    ['maj', '2010', F], ['min', '1013', F], ['7', '2310', F], ['m7', '1313', F],
+    ['maj7', '2413', F], ['sus2', '0013', F], ['sus4', '3011', F], ['aug', '2110', F],
+  ]),
+  ...shapes('Forme Ré', true, [
+    ['maj', '2220', D], ['min', '2210', D], ['m7', '2213', D], ['sus2', '2200', D],
+    ['sus4', '0230', D], ['6', '2222', D], ['m7b5', '2212', B],
+  ]),
+  ...shapes(OPEN, false, [
+    ['min', '0432', E], ['7', '1202', E], ['m7', '0202', E], ['maj7', '1302', E],
+    ['m7b5', '0201', E], ['maj', '0331', 3], ['dim7', '0101', 1], ['dim7', '0101', E],
+    ['dim7', '0101', 10],
+  ]),
+]
+
+const SHAPES_BY_INSTRUMENT: Record<string, ShapeTemplate[]> = {
+  guitar: GUITAR_SHAPES,
+  ukulele: UKULELE_SHAPES,
+}
+
+export interface PlacedShape {
   frets: Frets
+  family: string
 }
 
-// Hand-verified CAGED templates (guitar), expressed at their natural (open) root position.
-const GUITAR_SHAPE_TEMPLATES: ShapeTemplate[] = [
-  // --- E shape (natural root E, pc 4) ---
-  { family: 'Forme Mi', quality: 'maj', naturalRoot: 4, frets: [0, 2, 2, 1, 0, 0] },
-  { family: 'Forme Mi', quality: 'min', naturalRoot: 4, frets: [0, 2, 2, 0, 0, 0] },
-  { family: 'Forme Mi', quality: '7', naturalRoot: 4, frets: [0, 2, 0, 1, 0, 0] },
-  { family: 'Forme Mi', quality: 'm7', naturalRoot: 4, frets: [0, 2, 0, 0, 0, 0] },
-  { family: 'Forme Mi', quality: 'maj7', naturalRoot: 4, frets: [0, 2, 1, 1, 0, 0] },
-  { family: 'Forme Mi', quality: '6', naturalRoot: 4, frets: [0, 2, 2, 1, 2, 0] },
-  { family: 'Forme Mi', quality: 'm6', naturalRoot: 4, frets: [0, 2, 2, 0, 2, 0] },
-  { family: 'Forme Mi', quality: 'sus2', naturalRoot: 4, frets: [0, 2, 4, 4, 0, 0] },
-  { family: 'Forme Mi', quality: 'sus4', naturalRoot: 4, frets: [0, 2, 2, 2, 0, 0] },
-
-  // --- A shape (natural root A, pc 9) ---
-  { family: 'Forme La', quality: 'maj', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 0] },
-  { family: 'Forme La', quality: 'min', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 0] },
-  { family: 'Forme La', quality: '7', naturalRoot: 9, frets: ['x', 0, 2, 0, 2, 0] },
-  { family: 'Forme La', quality: 'm7', naturalRoot: 9, frets: ['x', 0, 2, 0, 1, 0] },
-  { family: 'Forme La', quality: 'maj7', naturalRoot: 9, frets: ['x', 0, 2, 1, 2, 0] },
-  { family: 'Forme La', quality: '6', naturalRoot: 9, frets: ['x', 0, 2, 2, 2, 2] },
-  { family: 'Forme La', quality: 'm6', naturalRoot: 9, frets: ['x', 0, 2, 2, 1, 2] },
-  { family: 'Forme La', quality: 'sus2', naturalRoot: 9, frets: ['x', 0, 2, 2, 0, 0] },
-  { family: 'Forme La', quality: 'sus4', naturalRoot: 9, frets: ['x', 0, 2, 2, 3, 0] },
-
-  // --- D shape (natural root D, pc 2) ---
-  { family: 'Forme Ré', quality: 'maj', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 2] },
-  { family: 'Forme Ré', quality: 'min', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 1] },
-  { family: 'Forme Ré', quality: '7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 2] },
-  { family: 'Forme Ré', quality: 'm7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 1, 1] },
-  { family: 'Forme Ré', quality: 'maj7', naturalRoot: 2, frets: ['x', 'x', 0, 2, 2, 2] },
-  { family: 'Forme Ré', quality: '6', naturalRoot: 2, frets: ['x', 'x', 0, 2, 0, 2] },
-  { family: 'Forme Ré', quality: 'sus2', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 0] },
-  { family: 'Forme Ré', quality: 'sus4', naturalRoot: 2, frets: ['x', 'x', 0, 2, 3, 3] },
-
-  // --- C shape (natural root C, pc 0) ---
-  { family: 'Forme Do', quality: 'maj', naturalRoot: 0, frets: ['x', 3, 2, 0, 1, 0] },
-  { family: 'Forme Do', quality: '7', naturalRoot: 0, frets: ['x', 3, 2, 3, 1, 0] },
-  { family: 'Forme Do', quality: 'maj7', naturalRoot: 0, frets: ['x', 3, 2, 0, 0, 0] },
-  { family: 'Forme Do', quality: '6', naturalRoot: 0, frets: ['x', 3, 2, 2, 1, 0] },
-  { family: 'Forme Do', quality: 'sus2', naturalRoot: 0, frets: ['x', 3, 0, 0, 3, 3] },
-  { family: 'Forme Do', quality: 'sus4', naturalRoot: 0, frets: ['x', 3, 3, 0, 1, 1] },
-
-  // --- G shape (natural root G, pc 7) ---
-  { family: 'Forme Sol', quality: 'maj', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 3] },
-  { family: 'Forme Sol', quality: '7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 1] },
-  { family: 'Forme Sol', quality: 'maj7', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 2] },
-  { family: 'Forme Sol', quality: '6', naturalRoot: 7, frets: [3, 2, 0, 0, 0, 0] },
-  { family: 'Forme Sol', quality: 'sus2', naturalRoot: 7, frets: [3, 0, 0, 0, 3, 3] },
-  { family: 'Forme Sol', quality: 'sus4', naturalRoot: 7, frets: [3, 3, 0, 0, 1, 3] },
-]
-
-// Hand-verified ukulele templates (GCEA), expressed at their natural (open) root position.
-// Strings, index 0..3: G, C, E, A.
-const UKULELE_SHAPE_TEMPLATES: ShapeTemplate[] = [
-  // --- "Do" shape (natural root C, pc 0) ---
-  { family: 'Forme Do', quality: 'maj', naturalRoot: 0, frets: [0, 0, 0, 3] },
-  { family: 'Forme Do', quality: 'min', naturalRoot: 0, frets: [0, 3, 3, 3] },
-  { family: 'Forme Do', quality: '7', naturalRoot: 0, frets: [0, 0, 0, 1] },
-  { family: 'Forme Do', quality: 'maj7', naturalRoot: 0, frets: [0, 0, 0, 2] },
-
-  // --- "La" shape (natural root A, pc 9) ---
-  { family: 'Forme La', quality: 'maj', naturalRoot: 9, frets: [2, 1, 0, 0] },
-  { family: 'Forme La', quality: 'min', naturalRoot: 9, frets: [2, 0, 0, 0] },
-  { family: 'Forme La', quality: '7', naturalRoot: 9, frets: [0, 1, 0, 0] },
-  { family: 'Forme La', quality: 'maj7', naturalRoot: 9, frets: [1, 1, 0, 0] },
-]
-
-const TEMPLATES_BY_INSTRUMENT: Record<string, ShapeTemplate[]> = {
-  guitar: GUITAR_SHAPE_TEMPLATES,
-  ukulele: UKULELE_SHAPE_TEMPLATES,
+function parseFrets(text: string): Frets {
+  return [...text].map((c) => (c === 'x' ? 'x' : Number(c)))
 }
 
-function transpose(template: ShapeTemplate, root: PitchClass, octaveUp: boolean): ChordVoicing | null {
-  const shift = pc(root - template.naturalRoot) + (octaveUp ? 12 : 0)
-  const frets: Frets = template.frets.map((f) => (f === 'x' ? 'x' : f + shift))
-  const fretted = frets.filter((f): f is number => f !== 'x')
-  if (fretted.length === 0) return null
-  const maxFret = Math.max(...fretted)
-  if (maxFret > 17) return null
+/** Every known shape of a chord, placed at the lowest spot on the neck where it gives the requested root. */
+export function getShapes(instrumentId: string, root: PitchClass, quality: string): PlacedShape[] {
+  const out: PlacedShape[] = []
+  for (const shape of SHAPES_BY_INSTRUMENT[instrumentId] ?? []) {
+    if (shape.quality !== quality) continue
+    const written = parseFrets(shape.frets)
+    const up = pc(root - shape.root)
+    if (up === 0) out.push({ frets: written, family: shape.family })
+    if (!shape.movable) continue
 
-  const barredStrings = template.frets
-    .map((f, i) => (f === 0 ? i : -1))
-    .filter((i) => i >= 0)
-  let barre: ChordVoicing['barre']
-  if (shift > 0 && barredStrings.length >= 2) {
-    barre = { fret: shift, from: barredStrings[0], to: barredStrings[barredStrings.length - 1] }
-  }
-
-  const minFret = Math.min(...fretted.filter((f) => f > 0), maxFret)
-  const baseFret = maxFret <= 4 ? 1 : minFret
-
-  return {
-    id: `${template.family}-${template.quality}-${root}-${octaveUp ? 'hi' : 'lo'}`,
-    root,
-    quality: template.quality,
-    frets,
-    baseFret,
-    shapeName: template.family,
-    barre,
-  }
-}
-
-export function getShapeVoicings(instrumentId: string, root: PitchClass, quality: string): ChordVoicing[] {
-  const templates = TEMPLATES_BY_INSTRUMENT[instrumentId] ?? []
-  const out: ChordVoicing[] = []
-  for (const t of templates) {
-    if (t.quality !== quality) continue
-    const base = transpose(t, root, false)
-    if (base) out.push(base)
-    const hi = transpose(t, root, true)
-    if (hi && hi.baseFret > 4) out.push(hi)
+    const lowest = Math.min(...written.filter((f): f is number => f !== 'x'))
+    const shift = up === 0 ? 0 : up - 12 + lowest >= 0 ? up - 12 : up
+    if (shift !== 0) {
+      out.push({ frets: written.map((f) => (f === 'x' ? 'x' : f + shift)), family: shape.family })
+    }
   }
   return out
 }

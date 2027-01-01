@@ -17,6 +17,14 @@ npm install
 npm run dev
 ```
 
+## Tests
+
+```bash
+npm test
+```
+
+Les tests vérifient tous les accords (20 types × 12 fondamentales × 2 instruments) : notes justes, basse, doigté jouable à quatre doigts, positions de référence. Toute forme ajoutée dans `chordShapes.ts` est contrôlée automatiquement.
+
 ## Build
 
 ```bash
