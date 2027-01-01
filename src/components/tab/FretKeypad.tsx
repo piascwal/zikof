@@ -1,66 +1,49 @@
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Delete, VolumeX } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Delete } from 'lucide-react'
 
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
+export type Direction = 'left' | 'right' | 'up' | 'down'
 
+const key =
+  'flex h-12 min-w-0 items-center justify-center rounded font-semibold transition-colors active:bg-surface-3'
+
+/** Pavé de saisie : chiffres à gauche, déplacement sous le pouce droit. */
 export function FretKeypad({
-  disabled,
   onDigit,
   onClear,
   onMute,
   onMove,
 }: {
-  disabled: boolean
   onDigit: (d: string) => void
   onClear: () => void
   onMute: () => void
-  onMove: (dir: 'left' | 'right' | 'up' | 'down') => void
+  onMove: (dir: Direction) => void
 }) {
-  return (
-    <div className="border-t border-border bg-surface px-3 py-3">
-      <div className="mx-auto flex max-w-md items-stretch gap-2.5">
-        <div className="grid flex-1 grid-cols-5 gap-1.5">
-          {DIGITS.map((d) => (
-            <button
-              key={d}
-              disabled={disabled}
-              onClick={() => onDigit(d)}
-              className="rounded-md bg-surface-2 py-2.5 text-[14px] font-medium text-text transition-colors hover:bg-surface-3 disabled:opacity-40"
-            >
-              {d}
-            </button>
-          ))}
-        </div>
+  const digit = (d: string) => (
+    <button key={d} type="button" onClick={() => onDigit(d)} className={`${key} bg-cream font-display text-[22px] text-ink active:bg-text`}>
+      {d}
+    </button>
+  )
+  const arrow = (dir: Direction, label: string, icon: ReactNode) => (
+    <button type="button" aria-label={label} onClick={() => onMove(dir)} className={`${key} bg-surface-3 text-text`}>
+      {icon}
+    </button>
+  )
 
-        <div className="grid w-[104px] shrink-0 grid-cols-2 grid-rows-3 gap-1.5">
-          <button
-            disabled={disabled}
-            onClick={onMute}
-            title="Corde étouffée"
-            className="col-span-2 flex items-center justify-center gap-1 rounded-md bg-surface-2 text-[11px] font-medium text-text-muted hover:bg-surface-3 disabled:opacity-40"
-          >
-            <VolumeX size={13} /> Muet
-          </button>
-          <button
-            disabled={disabled}
-            onClick={onClear}
-            title="Effacer"
-            className="col-span-2 flex items-center justify-center gap-1 rounded-md bg-surface-2 text-[11px] font-medium text-text-muted hover:bg-surface-3 disabled:opacity-40"
-          >
-            <Delete size={13} /> Effacer
-          </button>
-          <button onClick={() => onMove('up')} className="flex items-center justify-center rounded-md bg-surface-2 text-text-muted hover:bg-surface-3">
-            <ChevronUp size={15} />
-          </button>
-          <button onClick={() => onMove('down')} className="flex items-center justify-center rounded-md bg-surface-2 text-text-muted hover:bg-surface-3">
-            <ChevronDown size={15} />
-          </button>
-          <button onClick={() => onMove('left')} className="flex items-center justify-center rounded-md bg-surface-2 text-text-muted hover:bg-surface-3">
-            <ChevronLeft size={15} />
-          </button>
-          <button onClick={() => onMove('right')} className="flex items-center justify-center rounded-md bg-surface-2 text-text-muted hover:bg-surface-3">
-            <ChevronRight size={15} />
-          </button>
-        </div>
+  return (
+    <div className="mx-auto grid w-full max-w-lg grid-cols-7 gap-1.5">
+      {['1', '2', '3', '4', '5'].map(digit)}
+      <button type="button" onClick={onMute} aria-label="Note étouffée" className={`${key} bg-surface-3 text-[20px] text-text`}>
+        ×
+      </button>
+      {arrow('up', 'Corde au-dessus', <ArrowUp size={20} />)}
+      {['6', '7', '8', '9', '0'].map(digit)}
+      <button type="button" onClick={onClear} aria-label="Effacer la note" className={`${key} bg-surface-3 text-text`}>
+        <Delete size={20} />
+      </button>
+      {arrow('down', 'Corde en dessous', <ArrowDown size={20} />)}
+      <div className="col-span-7 grid grid-cols-2 gap-1.5">
+        {arrow('left', 'Pas précédent', <ArrowLeft size={20} />)}
+        {arrow('right', 'Pas suivant', <ArrowRight size={20} />)}
       </div>
     </div>
   )

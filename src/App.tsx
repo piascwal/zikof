@@ -7,6 +7,9 @@ import TriadsPage from './pages/TriadsPage'
 import TabEditorPage from './pages/TabEditorPage'
 import TheoryPage from './pages/TheoryPage'
 import MetronomePage from './pages/MetronomePage'
+import RhythmsPage from './pages/RhythmsPage'
+import JamPage from './pages/JamPage'
+import TunerPage from './pages/TunerPage'
 
 export default function App() {
   return (
@@ -19,6 +22,9 @@ export default function App() {
         <Route path="/tablature" element={<TabEditorPage />} />
         <Route path="/theorie" element={<TheoryPage />} />
         <Route path="/metronome" element={<MetronomePage />} />
+        <Route path="/rythmiques" element={<RhythmsPage />} />
+        <Route path="/jam" element={<JamPage />} />
+        <Route path="/accordeur" element={<TunerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

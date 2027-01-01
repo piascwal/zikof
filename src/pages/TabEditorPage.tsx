@@ -1,190 +1,170 @@
 import { useEffect, useState } from 'react'
-import { Play, Pause, Plus, Minus, Timer, Trash2 } from 'lucide-react'
+import { Plus, Timer, Trash2, Undo2 } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
+import { FretKeypad, type Direction } from '../components/tab/FretKeypad'
 import { TabGrid, type Selection } from '../components/tab/TabGrid'
-import { FretKeypad } from '../components/tab/FretKeypad'
-import { useTabPlayback } from '../hooks/useTabPlayback'
+import { Button, IconButton, PlayButton, TempoStepper } from '../components/ui/Controls'
 import { useAppSettings } from '../context/AppSettings'
-import { emptyMeasure, emptyProject, COLS_PER_MEASURE, type TabProject } from '../lib/tab/types'
+import { useSequencer } from '../hooks/useSequencer'
+import { getAudioContext, playClick, pluckNote } from '../lib/audio/engine'
+import type { Instrument } from '../lib/instruments'
+import { stringNames } from '../lib/labels'
+import { fretMidi } from '../lib/music/notes'
+import { COLS_PER_MEASURE, emptyMeasure, emptyProject, type CellValue, type TabProject } from '../lib/tab/types'
 
-function storageKey(instrumentId: string) {
-  return `zikof-tab-project-${instrumentId}`
-}
+const MAX_UNDO = 60
+const storageKey = (instrument: Instrument) => `zikof-tab-project-${instrument.id}`
 
-function loadProject(instrumentId: string, numStrings: number): TabProject {
+function loadProject(instrument: Instrument): TabProject {
   try {
-    const raw = localStorage.getItem(storageKey(instrumentId))
-    if (raw) return JSON.parse(raw) as TabProject
+    const project = JSON.parse(localStorage.getItem(storageKey(instrument)) ?? 'null') as TabProject | null
+    if (project?.measures?.length && project.measures.every((m) => m.cells.length === instrument.numStrings)) return project
   } catch {
-    /* ignore corrupted storage */
+    /* sauvegarde illisible : on repart d'une tablature vide */
   }
-  return emptyProject(numStrings)
+  return emptyProject(instrument.numStrings)
 }
 
+/** Une tablature par instrument : changer d'instrument remonte un éditeur neuf. */
 export default function TabEditorPage() {
   const { instrument } = useAppSettings()
-  const [project, setProject] = useState<TabProject>(() => loadProject(instrument.id, instrument.numStrings))
+  return <TabEditor key={instrument.id} instrument={instrument} />
+}
+
+function TabEditor({ instrument }: { instrument: Instrument }) {
+  const { naming } = useAppSettings()
+  const [project, setProject] = useState(() => loadProject(instrument))
+  const [history, setHistory] = useState<TabProject['measures'][]>([])
   const [selected, setSelected] = useState<Selection | null>(null)
+  /** Chiffres déjà tapés dans la case, pour saisir 10 à 24 en deux temps. */
   const [draft, setDraft] = useState('')
   const [metronomeOn, setMetronomeOn] = useState(true)
+  const { measures, bpm } = project
 
   useEffect(() => {
-    setProject(loadProject(instrument.id, instrument.numStrings))
-    setSelected(null)
-    setDraft('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [instrument.id])
+    localStorage.setItem(storageKey(instrument), JSON.stringify(project))
+  }, [instrument, project])
 
-  const { playing, playhead, toggle } = useTabPlayback(instrument, project.bpm, project.measures, metronomeOn)
-
-  useEffect(() => {
-    localStorage.setItem(storageKey(instrument.id), JSON.stringify(project))
-  }, [instrument.id, project])
-
-  function setBpm(bpm: number) {
-    setProject((p) => ({ ...p, bpm: Math.min(240, Math.max(30, bpm)) }))
-  }
-
-  function updateCell(sel: Selection, value: number | 'x' | null) {
-    setProject((p) => {
-      const measures = p.measures.map((m, i) => {
-        if (i !== sel.measure) return m
-        const cells = m.cells.map((row, s) =>
-          s === sel.string ? row.map((c, ci) => (ci === sel.col ? value : c)) : row,
-        )
-        return { cells }
+  const { playing, step, toggle } = useSequencer({
+    bpm,
+    totalSteps: measures.length * COLS_PER_MEASURE,
+    subdivision: 4,
+    onStep: (s, time) => {
+      const col = s % COLS_PER_MEASURE
+      if (metronomeOn && col % 4 === 0) playClick(time, col === 0 ? 'accent' : 'beat')
+      measures[Math.floor(s / COLS_PER_MEASURE)]?.cells.forEach((row, string) => {
+        const v = row[col]
+        if (typeof v === 'number') pluckNote(fretMidi(instrument.tuning, string, v), time, 1, 0.75)
       })
-      return { ...p, measures }
-    })
+    },
+  })
+  const playhead = step < 0 ? null : { measure: Math.floor(step / COLS_PER_MEASURE), col: step % COLS_PER_MEASURE }
+
+  function commit(next: TabProject['measures']) {
+    setHistory((h) => [...h.slice(1 - MAX_UNDO), measures])
+    setProject((p) => ({ ...p, measures: next }))
   }
 
-  function selectCell(sel: Selection) {
-    setSelected(sel)
-    const value = project.measures[sel.measure]?.cells[sel.string]?.[sel.col]
-    setDraft(typeof value === 'number' ? String(value) : '')
-  }
-
-  function handleDigit(d: string) {
-    if (!selected) return
-    let next = draft + d
-    if (draft.length >= 2 || Number(next) > 24) next = d
-    setDraft(next)
-    updateCell(selected, Number(next))
-  }
-
-  function handleClear() {
-    if (!selected) return
-    updateCell(selected, null)
+  function undo() {
+    const previous = history.at(-1)
+    if (!previous) return
+    setHistory((h) => h.slice(0, -1))
+    setProject((p) => ({ ...p, measures: previous }))
+    setSelected((s) => (s && s.measure < previous.length ? s : null))
     setDraft('')
   }
 
-  function handleMute() {
+  function write(value: CellValue) {
     if (!selected) return
-    updateCell(selected, 'x')
+    commit(
+      measures.map((m, i) =>
+        i !== selected.measure
+          ? m
+          : { cells: m.cells.map((row, s) => (s === selected.string ? row.map((c, col) => (col === selected.col ? value : c)) : row)) },
+      ),
+    )
+    if (typeof value === 'number' && !playing) {
+      pluckNote(fretMidi(instrument.tuning, selected.string, value), getAudioContext().currentTime, 1, 0.75)
+    }
+  }
+
+  function select(next: Selection) {
+    setSelected(next)
     setDraft('')
   }
 
-  function handleMove(dir: 'left' | 'right' | 'up' | 'down') {
-    if (!selected) return
-    let { measure, string, col } = selected
-    if (dir === 'up') string = Math.min(instrument.numStrings - 1, string + 1)
-    if (dir === 'down') string = Math.max(0, string - 1)
-    if (dir === 'left') {
-      col -= 1
-      if (col < 0) {
-        if (measure > 0) {
-          measure -= 1
-          col = COLS_PER_MEASURE - 1
-        } else col = 0
-      }
-    }
-    if (dir === 'right') {
-      col += 1
-      if (col >= COLS_PER_MEASURE) {
-        if (measure < project.measures.length - 1) {
-          measure += 1
-          col = 0
-        } else col = COLS_PER_MEASURE - 1
-      }
-    }
-    selectCell({ measure, string, col })
+  function digit(d: string) {
+    const joined = draft + d
+    const next = draft !== '' && Number(joined) <= 24 ? joined : d
+    setDraft(next.length >= 2 ? '' : next)
+    write(Number(next))
   }
 
-  function addMeasure() {
-    setProject((p) => ({ ...p, measures: [...p.measures, emptyMeasure(instrument.numStrings)] }))
+  /** Écrit une valeur qui ne se complète pas par un second chiffre. */
+  function writeWhole(value: 'x' | null) {
+    write(value)
+    setDraft('')
+  }
+
+  function move(dir: Direction) {
+    if (!selected) return
+    const { measure, string, col } = selected
+    if (dir === 'up') select({ measure, col, string: Math.min(instrument.numStrings - 1, string + 1) })
+    else if (dir === 'down') select({ measure, col, string: Math.max(0, string - 1) })
+    else {
+      const last = measures.length * COLS_PER_MEASURE - 1
+      const at = Math.min(last, Math.max(0, measure * COLS_PER_MEASURE + col + (dir === 'left' ? -1 : 1)))
+      select({ string, measure: Math.floor(at / COLS_PER_MEASURE), col: at % COLS_PER_MEASURE })
+    }
   }
 
   function removeMeasure() {
-    setProject((p) => {
-      if (p.measures.length <= 1) return p
-      return { ...p, measures: p.measures.slice(0, -1) }
-    })
-    setSelected((s) => (s && s.measure >= project.measures.length - 1 ? null : s))
+    if (measures.length <= 1) return
+    commit(measures.slice(0, -1))
+    setSelected((s) => (s && s.measure >= measures.length - 1 ? null : s))
   }
 
   return (
-    <div className="flex flex-col">
-      <PageHeader
-        title="Tablature"
-        subtitle={`${instrument.label} · ${project.measures.length} mesures`}
-        actions={
-          <button
-            onClick={toggle}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[#0a0c11] active:scale-95"
-          >
-            {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
-          </button>
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 landscape:px-5">
-        <div className="flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-1">
-          <button onClick={() => setBpm(project.bpm - 5)} className="flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-surface-3">
-            <Minus size={13} />
-          </button>
-          <span className="w-10 text-center text-[12.5px] font-semibold tabular-nums text-text">{project.bpm}</span>
-          <button onClick={() => setBpm(project.bpm + 5)} className="flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-surface-3">
-            <Plus size={13} />
-          </button>
-        </div>
-
-        <button
-          onClick={() => setMetronomeOn((v) => !v)}
-          className={[
-            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors',
-            metronomeOn ? 'bg-accent-soft text-accent-strong' : 'bg-surface-2 text-text-faint',
-          ].join(' ')}
-        >
-          <Timer size={13} /> Métronome
-        </button>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          <button onClick={addMeasure} className="flex items-center gap-1 rounded-md bg-surface-2 px-2.5 py-1.5 text-[12px] font-medium text-text-muted hover:bg-surface-3">
-            <Plus size={13} /> Mesure
-          </button>
-          <button onClick={removeMeasure} className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-surface-2 text-text-muted hover:bg-surface-3">
-            <Trash2 size={13} />
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 px-4 py-6 landscape:px-5">
-        <TabGrid
-          measures={project.measures}
-          stringLabels={instrument.stringLabels}
-          selected={selected}
-          onSelect={selectCell}
-          playhead={playhead}
+    <div className="flex min-h-full flex-col">
+      <PageHeader title="Tablature" back />
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 pb-4">
+        <PlayButton playing={playing} onClick={toggle} size={48} label="Écouter la tablature" />
+        <TempoStepper
+          bpm={bpm}
+          onChange={(v) => setProject((p) => ({ ...p, bpm: Math.min(240, Math.max(30, v)) }))}
         />
+        <IconButton
+          label={metronomeOn ? 'Couper le clic du métronome' : 'Activer le clic du métronome'}
+          aria-pressed={metronomeOn}
+          className={metronomeOn ? 'text-lamp!' : ''}
+          onClick={() => setMetronomeOn((v) => !v)}
+        >
+          <Timer size={20} />
+        </IconButton>
+        <IconButton label="Annuler la dernière modification" className="ml-auto" disabled={history.length === 0} onClick={undo}>
+          <Undo2 size={20} />
+        </IconButton>
       </div>
 
-      <FretKeypad
-        disabled={!selected}
-        onDigit={handleDigit}
-        onClear={handleClear}
-        onMute={handleMute}
-        onMove={handleMove}
-      />
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 pb-6">
+        <TabGrid measures={measures} stringLabels={stringNames(instrument, naming)} selected={selected} onSelect={select} playhead={playhead} />
+        <div className="mt-5 flex gap-2">
+          <Button className="flex-1" onClick={() => commit([...measures, emptyMeasure(instrument.numStrings)])}>
+            <Plus size={19} /> Ajouter une mesure
+          </Button>
+          <IconButton label="Retirer la dernière mesure" className="h-12 w-12" disabled={measures.length <= 1} onClick={removeMeasure}>
+            <Trash2 size={19} />
+          </IconButton>
+        </div>
+      </div>
+
+      <div className="sticky bottom-0 border-t border-border bg-surface px-3 py-2.5">
+        {selected ? (
+          <FretKeypad onDigit={digit} onClear={() => writeWhole(null)} onMute={() => writeWhole('x')} onMove={move} />
+        ) : (
+          <p className="py-2 text-center text-[15px] text-text-muted">Touche une corde sur la grille pour y écrire une case.</p>
+        )}
+      </div>
     </div>
   )
 }

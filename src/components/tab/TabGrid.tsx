@@ -1,7 +1,7 @@
-import { COLS_PER_MEASURE, type CellValue, type Measure } from '../../lib/tab/types'
+import { useEffect, useRef } from 'react'
+import { COLS_PER_MEASURE, type Measure } from '../../lib/tab/types'
 
-const COL_W = 24
-const ROW_H = 26
+const ROW_H = 30
 
 export interface Selection {
   measure: number
@@ -9,6 +9,7 @@ export interface Selection {
   col: number
 }
 
+/** Les mesures s'empilent comme sur une partition : chacune tient en largeur sur un téléphone. */
 export function TabGrid({
   measures,
   stringLabels,
@@ -22,88 +23,77 @@ export function TabGrid({
   onSelect: (s: Selection) => void
   playhead: { measure: number; col: number } | null
 }) {
+  const current = useRef<HTMLDivElement>(null)
+  const currentIndex = playhead?.measure ?? selected?.measure ?? -1
+  useEffect(() => {
+    if (currentIndex >= 0) current.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [currentIndex])
+
   const numStrings = stringLabels.length
-  const gridH = ROW_H * numStrings
+  const rows = Array.from({ length: numStrings }, (_, i) => numStrings - 1 - i)
 
   return (
-    <div className="w-full overflow-x-auto">
-      <div className="flex">
-        <div className="sticky left-0 z-20 flex shrink-0 flex-col bg-bg pr-2" style={{ width: 22 }}>
-          {stringLabels.slice().reverse().map((label, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-center text-[10px] font-medium text-text-faint"
-              style={{ height: ROW_H }}
-            >
-              {label}
+    <div className="grid gap-x-8 gap-y-5 landscape:grid-cols-2">
+      {measures.map((measure, m) => (
+        <div key={m} ref={m === currentIndex ? current : undefined} className="scroll-my-4">
+          <div className="ml-7 flex text-[14px] font-semibold text-text-faint" aria-hidden="true">
+            {[1, 2, 3, 4].map((beat) => (
+              <span key={beat} className="flex-1 pl-1">
+                {beat === 1 ? <span className="text-text-muted">Mesure {m + 1}</span> : beat}
+              </span>
+            ))}
+          </div>
+          <div className="flex">
+            <div className="w-7 shrink-0">
+              {rows.map((s) => (
+                <div key={s} className="flex items-center text-[13px] font-medium text-text-faint" style={{ height: ROW_H }}>
+                  {stringLabels[s]}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        <div className="flex">
-          {measures.map((measure, mIdx) => (
-            <div
-              key={mIdx}
-              className="relative shrink-0 border-r border-border"
-              style={{ width: COL_W * COLS_PER_MEASURE, height: gridH }}
-            >
-              <div className="absolute -top-4 left-1 text-[10px] text-text-faint">{mIdx + 1}</div>
-
-              {playhead?.measure === mIdx && (
+            <div className="relative min-w-0 flex-1 border-x-2 border-border-strong">
+              {[1, 2, 3].map((beat) => (
+                <div key={beat} className="absolute inset-y-0 w-px bg-border" style={{ left: `${beat * 25}%` }} />
+              ))}
+              {playhead?.measure === m && (
                 <div
-                  className="pointer-events-none absolute inset-y-0 bg-accent-soft"
-                  style={{ left: playhead.col * COL_W, width: COL_W }}
+                  className="pointer-events-none absolute inset-y-0 bg-lamp/35"
+                  style={{ left: `${(playhead.col / COLS_PER_MEASURE) * 100}%`, width: `${100 / COLS_PER_MEASURE}%` }}
                 />
               )}
-
-              {Array.from({ length: numStrings }, (_, rowIdx) => {
-                const stringIndex = numStrings - 1 - rowIdx
-                return (
-                  <div key={rowIdx} className="relative" style={{ height: ROW_H }}>
-                    <div className="absolute inset-x-0 top-1/2 h-px bg-string" />
-                    <div className="relative flex h-full">
-                      {measure.cells[stringIndex].map((value, col) => {
-                        const isSelected =
-                          selected?.measure === mIdx && selected.string === stringIndex && selected.col === col
-                        return (
-                          <button
-                            key={col}
-                            onClick={() => onSelect({ measure: mIdx, string: stringIndex, col })}
-                            className={[
-                              'relative flex shrink-0 items-center justify-center border-l border-transparent',
-                              col % 4 === 0 ? 'border-border' : '',
-                            ].join(' ')}
-                            style={{ width: COL_W, height: ROW_H }}
+              {rows.map((s) => (
+                <div key={s} className="relative flex" style={{ height: ROW_H }}>
+                  <div className="absolute inset-x-0 top-1/2 h-px bg-border-strong" />
+                  {measure.cells[s].map((value, col) => {
+                    const isSelected = selected?.measure === m && selected.string === s && selected.col === col
+                    return (
+                      <button
+                        key={col}
+                        type="button"
+                        onClick={() => onSelect({ measure: m, string: s, col })}
+                        aria-label={`Mesure ${m + 1}, corde ${stringLabels[s]}, pas ${col + 1}${value === null ? '' : value === 'x' ? ', étouffée' : `, case ${value}`}`}
+                        aria-pressed={isSelected}
+                        className="relative flex min-w-0 flex-1 items-center justify-center"
+                      >
+                        {isSelected && <span className="absolute inset-x-0 inset-y-0.5 rounded-sm bg-accent" />}
+                        {value !== null && (
+                          <span
+                            className={`relative font-display text-[19px] font-extrabold leading-none tabular-nums ${
+                              isSelected ? 'text-on-accent' : 'bg-bg px-px text-text'
+                            }`}
                           >
-                            {isSelected && (
-                              <span className="absolute inset-0.5 rounded-sm ring-1 ring-accent-strong" />
-                            )}
-                            {value !== null && (
-                              <span
-                                className={[
-                                  'relative z-10 rounded-sm bg-bg px-[3px] text-[11px] font-semibold tabular-nums',
-                                  value === 'x' ? 'text-text-faint' : 'text-accent-strong',
-                                ].join(' ')}
-                              >
-                                {formatCell(value)}
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })}
+                            {value === 'x' ? '×' : value}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
-      </div>
+      ))}
     </div>
   )
-}
-
-function formatCell(v: CellValue): string {
-  if (v === null) return ''
-  return v === 'x' ? '×' : String(v)
 }
