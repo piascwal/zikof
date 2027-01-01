@@ -4,19 +4,20 @@ Application web (React, TypeScript, Vite, Tailwind) pour apprendre la guitare et
 
 ## Fonctionnalités
 
-- **Accueil** : des cordes à gratter et une setlist qui change chaque jour.
+- **Parcours** : 12 leçons de guitare et 9 de ukulélé, du premier accord au premier solo. Chaque étape se joue : pose des doigts, changements d'accords chronométrés, groupe.
 - **Accords et triades** : toutes les positions sur un manche qu'on gratte au doigt, avec doigtés ou degrés.
 - **Gammes** : modes, pentatoniques, blues, mineures, par position ou sur tout le manche, avec lecture au tempo.
-- **Jam** : une progression jouée en boucle dans la tonalité et la rythmique choisies.
+- **Jam** : un groupe (batterie, basse, guitare) joue un morceau dans la tonalité choisie ; chaque instrument peut être coupé.
 - **Tempo** : métronome (mesures, subdivisions, tempo tapé) et rythmiques de main droite.
-- **Accordeur** : au micro ou à l'oreille.
+- **Accordeur** : au micro, corde par corde, ou à l'oreille.
 - **Tablature** : éditeur par mesures avec lecture et annulation.
 - **Théorie** : intervalles, accords, gammes, tonalité.
 
 ## Organisation
 
 - `src/lib/music` : théorie et positions, sans interface.
-- `src/lib/audio` : cordes pincées (`pluck.ts`), chaîne sonore (`engine.ts`), horloge (`metronome.ts`).
+- `src/lib/audio` : cordes pincées (`pluck.ts`), batterie (`drums.ts`), jeu du groupe (`band.ts`), chaîne sonore (`engine.ts`), horloge (`metronome.ts`).
+- `src/lib/course` : contenu des leçons (`lessons.ts`) et progression sur l'appareil (`progress.ts`).
 - `src/components`, `src/pages` : interface. Les couleurs et polices sont définies dans `src/index.css`.
 
 ## Développement

@@ -49,7 +49,7 @@ export function StrumBoard({
     const m = midis[i]
     if (m === null) return
     hit(i)
-    pluckNote(m, getAudioContext().currentTime, 2.4, 0.75)
+    pluckNote(m, getAudioContext().currentTime, 2.4, 0.75, i)
   })
 
   const fretsRef = useRef(frets)

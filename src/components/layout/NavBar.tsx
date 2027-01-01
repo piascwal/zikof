@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { AudioLines, BookOpen, Grid3x3, House, ListMusic, Mic, Timer, Zap } from 'lucide-react'
+import { AudioLines, BookOpen, Gauge, Grid3x3, House, ListMusic, Timer, Zap } from 'lucide-react'
 
 interface Item {
   to: string
@@ -19,7 +19,7 @@ const items: Item[] = [
   { to: '/metronome', label: 'Tempo', icon: Timer, also: ['/rythmiques'] },
   { to: '/tablature', label: 'Tab', icon: ListMusic, railOnly: true },
   { to: '/theorie', label: 'Théorie', icon: BookOpen, railOnly: true },
-  { to: '/accordeur', label: 'Accordeur', icon: Mic, railOnly: true },
+  { to: '/accordeur', label: 'Accordeur', icon: Gauge, railOnly: true },
 ]
 
 export function NavBar({ path }: { path: string }) {

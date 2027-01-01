@@ -9,6 +9,7 @@ import TheoryPage from './pages/TheoryPage'
 import MetronomePage from './pages/MetronomePage'
 import RhythmsPage from './pages/RhythmsPage'
 import JamPage from './pages/JamPage'
+import LessonPage from './pages/LessonPage'
 import TunerPage from './pages/TunerPage'
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/rythmiques" element={<RhythmsPage />} />
         <Route path="/jam" element={<JamPage />} />
         <Route path="/accordeur" element={<TunerPage />} />
+        <Route path="/lecon/:id" element={<LessonPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

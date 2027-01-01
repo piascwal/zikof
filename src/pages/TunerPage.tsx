@@ -1,31 +1,45 @@
-import { Mic, MicOff } from 'lucide-react'
+import { Check, Mic, MicOff } from 'lucide-react'
 import { PageHeader } from '../components/layout/PageHeader'
 import { VuMeter } from '../components/tuner/VuMeter'
 import { Button } from '../components/ui/Controls'
 import { useAppSettings } from '../context/AppSettings'
-import { useTuner } from '../hooks/useTuner'
+import { IN_TUNE, useTuner } from '../hooks/useTuner'
 import { playChordMidis } from '../lib/audio/engine'
 import { stringNames } from '../lib/labels'
-import { noteName, pc } from '../lib/music/notes'
 
-const IN_TUNE = 5
+const inSemitones = (cents: number) => {
+  const n = Math.round(Math.abs(cents) / 100)
+  return n === 1 ? "d'un demi-ton" : `de ${n} demi-tons`
+}
 
+/** Changer d'instrument coupe le micro et oublie les cordes déjà accordées. */
 export default function TunerPage() {
+  const { instrument } = useAppSettings()
+  return <Tuner key={instrument.id} />
+}
+
+function Tuner() {
   const { instrument, naming } = useAppSettings()
-  const { listening, error, reading, toggle } = useTuner(instrument)
+  const { listening, error, reading, tuned, locked, lock, toggle } = useTuner(instrument)
   const names = stringNames(instrument, naming)
 
   const cents = reading?.cents ?? 0
   const inTune = reading !== null && Math.abs(cents) <= IN_TUNE
+  const far = Math.abs(cents) >= 75
+  const allTuned = tuned.length === names.length
   const advice = !listening
     ? 'Active le micro, puis joue une corde à vide.'
     : !reading
-      ? 'Joue une corde, une seule à la fois.'
+      ? allTuned
+        ? 'Tout est accordé, à toi de jouer.'
+        : locked !== null
+          ? `Joue la corde de ${names[locked]}.`
+          : 'Joue une corde, une seule à la fois.'
       : inTune
         ? 'Juste !'
         : cents < 0
-          ? 'Trop bas : tends un peu la corde.'
-          : 'Trop haut : détends un peu la corde.'
+          ? `Trop bas${far ? ` ${inSemitones(cents)}` : ''} : tends la corde.`
+          : `Trop haut${far ? ` ${inSemitones(cents)}` : ''} : détends la corde.`
 
   return (
     <>
@@ -40,7 +54,7 @@ export default function TunerPage() {
             <p
               className={`font-display text-[88px] font-black leading-[0.85] ${reading ? (inTune ? 'text-[#5fd39a]' : 'text-text') : 'invisible'}`}
             >
-              {reading ? noteName(pc(reading.midi), naming) : '–'}
+              {reading ? names[reading.stringIndex] : '–'}
             </p>
             <p role="status" className="mt-3 text-[17px] font-medium">
               {advice}
@@ -61,22 +75,35 @@ export default function TunerPage() {
           )}
 
           <div>
-            <p className="mb-2 text-[15px] text-text-muted">À l'oreille : touche une corde pour entendre sa note.</p>
+            <p className="mb-2 text-[15px] text-text-muted">
+              {listening
+                ? 'La corde est reconnue toute seule. Si elle est très détendue, touche la bonne.'
+                : "À l'oreille : touche une corde pour entendre sa note."}
+            </p>
             <div className="flex gap-1.5">
-              {names.map((name, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Écouter la corde ${names.length - i}, ${name}`}
-                  onClick={() => playChordMidis([instrument.tuning[i]])}
-                  className={`h-16 min-w-0 flex-1 rounded-md transition-colors ${
-                    reading?.closestString === i ? 'bg-lamp text-ink' : 'bg-surface-2 hover:bg-surface-3'
-                  }`}
-                >
-                  <span className="block font-display text-[24px] font-extrabold leading-none">{name}</span>
-                  <span className="text-[13px] opacity-70">{names.length - i}</span>
-                </button>
-              ))}
+              {names.map((name, i) => {
+                const aimed = reading ? reading.stringIndex === i : locked === i
+                const done = tuned.includes(i)
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={listening ? locked === i : undefined}
+                    aria-label={`${listening ? 'Accorder' : 'Écouter'} la corde ${names.length - i}, ${name}${done ? ', accordée' : ''}`}
+                    onClick={() => (listening ? lock(locked === i ? null : i) : playChordMidis([instrument.tuning[i]]))}
+                    className={`relative h-16 min-w-0 flex-1 rounded-md border-2 transition-colors ${
+                      locked === i ? 'border-lamp' : 'border-transparent'
+                    } ${aimed ? 'bg-lamp text-ink' : 'bg-surface-2 hover:bg-surface-3'}`}
+                  >
+                    <span className="block font-display text-[24px] font-extrabold leading-none">{name}</span>
+                    {done ? (
+                      <Check size={18} strokeWidth={3} className={`mx-auto mt-1 ${aimed ? '' : 'text-[#5fd39a]'}`} />
+                    ) : (
+                      <span className="text-[13px] opacity-70">{names.length - i}</span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
