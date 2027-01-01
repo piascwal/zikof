@@ -6,10 +6,10 @@ import { ChipRow } from '../components/ui/Controls'
 import { RootPicker } from '../components/ui/RootPicker'
 import { useAppSettings } from '../context/AppSettings'
 import { isRoot, usePersistentState } from '../hooks/usePersistentState'
-import { spaced } from '../lib/labels'
+import { chordRootNames, spaced } from '../lib/labels'
 import { CHORD_QUALITIES, chordLabel, chordToneNames, getVoicings } from '../lib/music/chords'
 
-const OPTIONS = CHORD_QUALITIES.map((q) => ({ id: q.id, label: q.symbol === '' ? 'Majeur' : q.symbol === 'm' ? 'Mineur' : q.symbol }))
+const OPTIONS = CHORD_QUALITIES.map((q) => ({ id: q.id, label: q.symbol === '' ? 'Majeur' : q.symbol === 'm' ? 'Mineur' : q.id === '5' ? 'Power (5)' : q.symbol }))
 
 export default function ChordsPage() {
   const { instrument, naming } = useAppSettings()
@@ -33,7 +33,7 @@ export default function ChordsPage() {
         voicings={voicings}
       >
         <ChipRow label="Type d'accord" options={OPTIONS} value={qualityId} onChange={setQualityId} />
-        <RootPicker root={root} onChange={setRoot} />
+        <RootPicker root={root} names={chordRootNames(qualityId, naming)} onChange={setRoot} />
       </ChordStage>
     </>
   )

@@ -1,6 +1,6 @@
 import { chordLabel } from './music/chords'
 import { noteName, type NoteNaming } from './music/notes'
-import { getMode } from './music/scales'
+import { getMode, scaleToneNames } from './music/scales'
 import { PROGRESSIONS } from './music/theory'
 
 export interface SetlistItem {
@@ -33,7 +33,7 @@ export function setlistFor(day: number, naming: NoteNaming): SetlistItem[] {
     {
       id: 'scale',
       to: '/gammes',
-      title: `${noteName(scaleRoot, naming)} ${getMode(scaleId).label.toLowerCase()}`,
+      title: `${scaleToneNames(scaleRoot, scaleId, naming)[0]} ${getMode(scaleId).label.toLowerCase()}`,
       detail: 'Échauffement, aller-retour lent sur une position',
       prepare: { 'scale-root': scaleRoot, 'scale-mode': scaleId, 'scale-view': 'degrees', 'scale-position': 0 },
     },

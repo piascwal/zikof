@@ -9,11 +9,12 @@ import { RootPicker } from '../components/ui/RootPicker'
 import { useAppSettings } from '../context/AppSettings'
 import { isRoot, remember, usePersistentState } from '../hooks/usePersistentState'
 import { playChordMidis } from '../lib/audio/engine'
-import { degreesOf, spaced } from '../lib/labels'
-import { CHORD_QUALITIES, chordLabel } from '../lib/music/chords'
-import { noteName, pc } from '../lib/music/notes'
-import { SCALE_MODES } from '../lib/music/scales'
-import { INTERVALS, MAJOR_SCALE_DEGREES, PROGRESSIONS, formatStep, stepsBetween } from '../lib/music/theory'
+import { chordRootNames, spaced } from '../lib/labels'
+import { CHORD_QUALITIES, chordLabel, chordToneNames } from '../lib/music/chords'
+import { pc, type NoteNaming } from '../lib/music/notes'
+import { SCALE_MODES, scaleToneNames } from '../lib/music/scales'
+import { INTERVALS, MAJOR_SCALE_DEGREES, PROGRESSIONS, formatStep, majorKeyChordNames, stepsBetween } from '../lib/music/theory'
+import { spelledNames } from '../lib/music/spelling'
 import { TRIAD_QUALITIES } from '../lib/music/triads'
 
 const TABS = [
@@ -39,7 +40,7 @@ export default function TheoryPage() {
       <PageHeader title="Théorie" back />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 pb-8">
         <Segmented label="Chapitre" options={TABS} value={tab} onChange={setTab} />
-        <RootPicker root={root} onChange={setRoot} label={tab === 'key' ? 'Tonalité' : 'Fondamentale'} />
+        <RootPicker root={root} names={chordRootNames('maj', naming)} onChange={setRoot} label={tab === 'key' ? 'Tonalité' : 'Fondamentale'} />
         {tab === 'intervals' && <Intervals root={root} />}
         {tab === 'chords' && <Chords root={root} />}
         {tab === 'scales' && <Scales root={root} naming={naming} />}
@@ -47,6 +48,12 @@ export default function TheoryPage() {
       </div>
     </>
   )
+}
+
+/** Nom de la note d'arrivée, orthographié d'après l'intervalle (b3 de Do = Mib). */
+function intervalNote(root: number, semitones: number, symbol: string, naming: NoteNaming): string {
+  const degree = semitones % 12 === 0 ? '1' : symbol.split(' ')[0]
+  return spelledNames(root, [degree], naming)[0]
 }
 
 function Intro({ title, children }: { title: string; children: ReactNode }) {
@@ -72,12 +79,12 @@ function Intervals({ root }: { root: number }) {
     <>
       <Intro title="La distance entre deux notes">
         Tout part de là. Deux cases voisines sur une corde sont séparées d'un demi-ton ; deux demi-tons font un ton. Écoute
-        la couleur de chaque distance depuis {noteName(root, naming)}.
+        la couleur de chaque distance depuis {chordRootNames('maj', naming)[root]}.
       </Intro>
       <ul className="grid gap-x-10 landscape:grid-cols-2">
         {INTERVALS.map((iv) => (
           <li key={iv.semitones} className="flex items-center gap-3 border-b border-border py-2.5">
-            <span className="w-14 shrink-0 font-display text-[22px] font-extrabold leading-none">{noteName(pc(root + iv.semitones), naming)}</span>
+            <span className="w-14 shrink-0 font-display text-[22px] font-extrabold leading-none">{intervalNote(root, iv.semitones, iv.symbol, naming)}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold leading-tight">{iv.name}</span>
               <span className="text-[14px] text-text-faint">
@@ -98,7 +105,7 @@ function Chords({ root }: { root: number }) {
   const [id, setId] = useState('maj')
   const quality = CHORD_QUALITIES.find((q) => q.id === id) ?? CHORD_QUALITIES[0]
   const label = chordLabel(root, quality.id, naming)
-  const degrees = degreesOf(quality)
+  const names = chordToneNames(root, quality.id, naming)
 
   return (
     <>
@@ -116,7 +123,7 @@ function Chords({ root }: { root: number }) {
         }}
       />
       <div className="grid items-center gap-6 landscape:grid-cols-2">
-        <ChordStackDiagram root={root} intervals={quality.intervals} degrees={degrees} naming={naming} />
+        <ChordStackDiagram intervals={quality.intervals} degrees={quality.degrees} names={names} />
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -125,7 +132,7 @@ function Chords({ root }: { root: number }) {
             </div>
             <Listen what={label} onClick={() => playFrom(root, quality.intervals, 0.25)} />
           </div>
-          <IntervalRuler root={root} intervals={quality.intervals} degrees={degrees} naming={naming} />
+          <IntervalRuler intervals={quality.intervals} degrees={quality.degrees} names={names} />
           <Link
             to="/accords"
             onClick={() => {
@@ -158,7 +165,7 @@ function Scales({ root, naming }: { root: number; naming: 'letters' | 'solfege' 
               </div>
               <Listen what={m.label} onClick={() => playFrom(root, [...m.intervals, 12], 0.26)} />
             </div>
-            <IntervalRuler root={root} intervals={m.intervals} degrees={degreesOf(m)} naming={naming} />
+            <IntervalRuler intervals={m.intervals} degrees={m.degrees} names={scaleToneNames(root, m.id, naming)} />
           </li>
         ))}
       </ul>
@@ -168,7 +175,8 @@ function Scales({ root, naming }: { root: number; naming: 'letters' | 'solfege' 
 
 function Key({ root }: { root: number }) {
   const { naming } = useAppSettings()
-  const key = noteName(root, naming)
+  const key = chordRootNames('maj', naming)[root]
+  const chordNames = majorKeyChordNames(root, naming)
   return (
     <>
       <Intro title={`Les accords de ${key} majeur`}>
@@ -176,7 +184,7 @@ function Key({ root }: { root: number }) {
         chiffres romains : majuscule pour majeur, minuscule pour mineur.
       </Intro>
       <ul className="grid grid-cols-4 gap-2 landscape:grid-cols-7">
-        {MAJOR_SCALE_DEGREES.map((d) => {
+        {MAJOR_SCALE_DEGREES.map((d, i) => {
           const chordRoot = pc(root + d.semitones)
           const triad = TRIAD_QUALITIES.find((q) => q.id === d.quality)!
           return (
@@ -189,7 +197,7 @@ function Key({ root }: { root: number }) {
                 }`}
               >
                 <span className="text-[14px] font-semibold opacity-75">{d.roman}</span>
-                <span className="font-display text-[26px] font-black leading-tight">{chordLabel(chordRoot, d.quality, naming)}</span>
+                <span className="font-display text-[26px] font-black leading-tight">{chordNames[i]}</span>
                 <span className="text-[13px] opacity-75">{QUALITY_LABEL[d.quality]}</span>
               </button>
             </li>
@@ -214,11 +222,7 @@ function Key({ root }: { root: number }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-[17px] font-semibold leading-tight">{p.style}</span>
                 <span className="text-[15px] text-text-muted">
-                  {spaced(
-                    p.degreeIndices.map((di) =>
-                      chordLabel(pc(root + MAJOR_SCALE_DEGREES[di].semitones), MAJOR_SCALE_DEGREES[di].quality, naming),
-                    ),
-                  )}
+                  {spaced(p.degreeIndices.map((di) => chordNames[di]))}
                 </span>
               </span>
               <span className="text-[14px] text-text-faint">{p.roman}</span>

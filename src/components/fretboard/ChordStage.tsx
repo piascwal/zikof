@@ -26,14 +26,14 @@ export function ChordStage({
   children,
 }: {
   root: number
-  formula: { intervals: number[]; degrees?: string[] }
+  formula: { intervals: number[]; degrees: string[] }
   voicings: StageVoicing[]
   children: ReactNode
 }) {
   const { instrument } = useAppSettings()
   const [index, setIndex] = useState(0)
   const [strumKey, setStrumKey] = useState(0)
-  const [dots, setDots] = usePersistentState<'degrees' | 'fingers'>('dots', 'degrees')
+  const [dots, setDots] = usePersistentState<'degrees' | 'fingers'>('dots', 'fingers')
   const voicing = voicings[Math.min(index, voicings.length - 1)]
 
   const hasFingers = voicing?.fingers?.some((f) => f !== null) ?? false

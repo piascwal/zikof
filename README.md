@@ -1,14 +1,23 @@
-# Zikof — Boîte à outils guitare
+# Zikof
 
-Application web (React + TypeScript + Vite + Tailwind) pensée pour mobile, déployée sur GitHub Pages.
+Application web (React, TypeScript, Vite, Tailwind) pour apprendre la guitare et le ukulélé. Pensée pour le téléphone, installable, utilisable hors connexion, déployée sur GitHub Pages.
 
 ## Fonctionnalités
 
-- **Accords** — bibliothèque complète (majeurs, mineurs, 7, maj7, sus, dim, aug, 9…) avec plusieurs positions/renversements par accord, diagrammes façon partition, lecture audio.
-- **Gammes** — les 7 modes, pentatoniques, blues, mineures harmonique/mélodique, affichées sur un manche réaliste, par position ou sur tout le manche.
-- **Tablature** — éditeur multi-mesures tactile avec métronome intégré et lecture audio synchronisée.
-- **Rythmiques** — patterns de gratte courants, joués sur un accord de démonstration au tempo choisi.
-- **Métronome** — tempo, signature rythmique, tap tempo.
+- **Accueil** : des cordes à gratter et une setlist qui change chaque jour.
+- **Accords et triades** : toutes les positions sur un manche qu'on gratte au doigt, avec doigtés ou degrés.
+- **Gammes** : modes, pentatoniques, blues, mineures, par position ou sur tout le manche, avec lecture au tempo.
+- **Jam** : une progression jouée en boucle dans la tonalité et la rythmique choisies.
+- **Tempo** : métronome (mesures, subdivisions, tempo tapé) et rythmiques de main droite.
+- **Accordeur** : au micro ou à l'oreille.
+- **Tablature** : éditeur par mesures avec lecture et annulation.
+- **Théorie** : intervalles, accords, gammes, tonalité.
+
+## Organisation
+
+- `src/lib/music` : théorie et positions, sans interface.
+- `src/lib/audio` : cordes pincées (`pluck.ts`), chaîne sonore (`engine.ts`), horloge (`metronome.ts`).
+- `src/components`, `src/pages` : interface. Les couleurs et polices sont définies dans `src/index.css`.
 
 ## Développement
 

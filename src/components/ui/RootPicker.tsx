@@ -1,6 +1,3 @@
-import { useAppSettings } from '../../context/AppSettings'
-import { noteName } from '../../lib/music/notes'
-
 const NATURALS = [0, 2, 4, 5, 7, 9, 11]
 /** Altérations et leur place : à cheval sur les deux touches blanches voisines. */
 const SHARPS = [
@@ -12,8 +9,18 @@ const SHARPS = [
 ]
 
 /** Les 12 notes disposées comme une octave de clavier : deux rangées au lieu de trois. */
-export function RootPicker({ root, onChange, label = 'Fondamentale' }: { root: number; onChange: (r: number) => void; label?: string }) {
-  const { naming } = useAppSettings()
+export function RootPicker({
+  root,
+  names,
+  onChange,
+  label = 'Fondamentale',
+}: {
+  root: number
+  /** Les 12 noms, orthographiés selon le contexte (Mib majeur, mais Ré# ailleurs). */
+  names: string[]
+  onChange: (r: number) => void
+  label?: string
+}) {
   const base = 'absolute flex items-center justify-center rounded-md font-semibold transition-colors'
 
   return (
@@ -29,7 +36,7 @@ export function RootPicker({ root, onChange, label = 'Fondamentale' }: { root: n
           }`}
           style={{ left: `calc(${(slot - 0.5) * (100 / 7)}% + 3px)`, width: `calc(${100 / 7}% - 6px)` }}
         >
-          {noteName(pc, naming)}
+          {names[pc]}
         </button>
       ))}
       {NATURALS.map((pc, i) => (
@@ -43,7 +50,7 @@ export function RootPicker({ root, onChange, label = 'Fondamentale' }: { root: n
           }`}
           style={{ left: `calc(${i * (100 / 7)}% + 2px)`, width: `calc(${100 / 7}% - 4px)` }}
         >
-          {noteName(pc, naming)}
+          {names[pc]}
         </button>
       ))}
     </div>

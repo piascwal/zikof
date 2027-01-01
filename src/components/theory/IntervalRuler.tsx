@@ -1,16 +1,12 @@
-import { noteName, pc, type NoteNaming, type PitchClass } from '../../lib/music/notes'
-
 /** Règle graduée en demi-tons : les notes retenues y sont allumées, les écarts se voient. */
 export function IntervalRuler({
-  root,
   intervals,
   degrees,
-  naming,
+  names,
 }: {
-  root: PitchClass
   intervals: number[]
   degrees: string[]
-  naming: NoteNaming
+  names: string[]
 }) {
   const last = Math.max(12, ...intervals)
   return (
@@ -25,7 +21,7 @@ export function IntervalRuler({
                 on ? (semitone === 0 ? 'bg-accent text-on-accent' : 'bg-cream text-ink') : 'bg-surface-2'
               }`}
             >
-              {on && noteName(pc(root + semitone), naming)}
+              {on && (names[i] ?? names[0])}
             </div>
             <span className="text-[13px] font-semibold text-text-muted">{on ? degrees[i] : ''}</span>
           </div>

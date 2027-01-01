@@ -10,9 +10,10 @@ import { useSequencer } from '../hooks/useSequencer'
 import { getAudioContext, pluckNote } from '../lib/audio/engine'
 import { spaced, stringNames } from '../lib/labels'
 import { fretMidi, noteName, pc } from '../lib/music/notes'
-import { SCALE_MODES, degreeLabel, getMode, getScaleNotes, getScalePositions } from '../lib/music/scales'
+import { SCALE_MODES, degreeLabel, getMode, getPositionNotes, getScaleNotes, getScalePositions, scaleToneNames } from '../lib/music/scales'
 
 const LAST_FRET = 15
+const WHOLE_NECK = { label: 'Tout le manche', startFret: 0, endFret: LAST_FRET }
 const CHROMATIC = Array.from({ length: 12 }, (_, i) => i)
 const MODE_OPTIONS = SCALE_MODES.map((m) => ({ id: m.id, label: m.shortLabel }))
 const VIEWS = [
@@ -30,10 +31,13 @@ export default function ScalesPage() {
   const [bpm, setBpm] = usePersistentState<number>('scale-bpm', 80, isTempo)
 
   const mode = getMode(modeId)
-  const positions = useMemo(() => getScalePositions(root), [root])
+  const positions = useMemo(() => getScalePositions(root, instrument, modeId), [root, instrument, modeId])
   const current = Math.min(position, positions.length - 1)
-  const { startFret, endFret } = current < 0 ? { startFret: 0, endFret: LAST_FRET } : positions[current]
+  const window = current < 0 ? WHOLE_NECK : positions[current]
+  const { startFret, endFret } = window
   const chromatic = view === 'chromatic'
+  const toneNames = useMemo(() => scaleToneNames(root, modeId, naming), [root, modeId, naming])
+  const rootNames = CHROMATIC.map((r) => (chromatic ? noteName(r, naming) : scaleToneNames(r, modeId, naming)[0]))
 
   const notes: FretboardNote[] = useMemo(() => {
     if (chromatic) {
@@ -44,15 +48,13 @@ export default function ScalesPage() {
         }),
       )
     }
-    return getScaleNotes(instrument, root, modeId, LAST_FRET)
-      .filter((n) => n.fret >= startFret && n.fret <= endFret)
-      .map((n) => ({
+    return (current < 0 ? getScaleNotes(instrument, root, modeId, LAST_FRET) : getPositionNotes(instrument, root, modeId, window)).map((n) => ({
         stringIndex: n.stringIndex,
         fret: n.fret,
-        label: view === 'names' ? noteName(n.pitchClass, naming) : degreeLabel(root, n.pitchClass),
+        label: view === 'names' ? toneNames[n.degreeIndex] : degreeLabel(root, n.pitchClass, modeId),
         isRoot: n.isRoot,
       }))
-  }, [chromatic, view, instrument, root, modeId, naming, startFret, endFret])
+  }, [chromatic, view, instrument, root, modeId, naming, current, window, startFret, endFret, toneNames])
 
   /** Aller-retour du grave à l'aigu, chaque hauteur une seule fois. */
   const run = useMemo(() => {
@@ -87,8 +89,8 @@ export default function ScalesPage() {
   return (
     <>
       <PageHeader
-        title={`${noteName(root, naming)} ${chromatic ? 'chromatique' : mode.shortLabel.toLowerCase()}`}
-        subtitle={spaced((chromatic ? CHROMATIC : mode.intervals).map((iv) => noteName(pc(root + iv), naming)))}
+        title={`${rootNames[root]} ${chromatic ? 'chromatique' : mode.shortLabel.toLowerCase()}`}
+        subtitle={spaced(chromatic ? CHROMATIC.map((iv) => noteName(pc(root + iv), naming)) : toneNames)}
       />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-6">
         <div className="-mx-4 bg-surface py-3 sm:mx-0 sm:rounded-md">
@@ -113,7 +115,7 @@ export default function ScalesPage() {
         <div className="grid gap-x-10 gap-y-4 landscape:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-4">
             {!chromatic && <ChipRow label="Gamme" options={MODE_OPTIONS} value={modeId} onChange={change(setModeId)} />}
-            <RootPicker root={root} onChange={change(setRoot)} />
+            <RootPicker root={root} names={rootNames} onChange={change(setRoot)} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <Segmented

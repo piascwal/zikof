@@ -6,9 +6,9 @@ import { Segmented } from '../components/ui/Controls'
 import { RootPicker } from '../components/ui/RootPicker'
 import { useAppSettings } from '../context/AppSettings'
 import { isRoot, usePersistentState } from '../hooks/usePersistentState'
-import { spaced, stringNames } from '../lib/labels'
-import { chordLabel, chordToneNames } from '../lib/music/chords'
-import { TRIAD_QUALITIES, findTriadVoicing, getStringSets } from '../lib/music/triads'
+import { chordRootNames, spaced, stringNames } from '../lib/labels'
+import { chordLabel } from '../lib/music/chords'
+import { TRIAD_QUALITIES, findTriadVoicing, getStringSets, triadToneNames } from '../lib/music/triads'
 
 const QUALITY_OPTIONS = TRIAD_QUALITIES.map((q) => ({ id: q.id, label: q.label }))
 const INVERSIONS = [
@@ -34,7 +34,7 @@ export default function TriadsPage() {
 
   return (
     <>
-      <PageHeader title={chordLabel(root, qualityId, naming)} subtitle={`Triade ${quality.label.toLowerCase()} : ${spaced(chordToneNames(root, qualityId, naming))}`} />
+      <PageHeader title={chordLabel(root, qualityId, naming)} subtitle={`Triade ${quality.label.toLowerCase()} : ${spaced(triadToneNames(root, quality, naming))}`} />
       <ChordKindSwitch value="/triades" />
       <ChordStage
         key={`${instrument.id}-${root}-${qualityId}-${inversion}`}
@@ -44,7 +44,7 @@ export default function TriadsPage() {
       >
         <Segmented label="Renversement" options={INVERSIONS} value={inversion} onChange={setInversion} />
         <Segmented label="Type de triade" options={QUALITY_OPTIONS} value={qualityId} onChange={setQualityId} />
-        <RootPicker root={root} onChange={setRoot} />
+        <RootPicker root={root} names={chordRootNames(qualityId, naming)} onChange={setRoot} />
       </ChordStage>
     </>
   )

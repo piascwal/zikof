@@ -9,12 +9,11 @@ import { useAppSettings } from '../context/AppSettings'
 import { isRoot, isTempo, usePersistentState } from '../hooks/usePersistentState'
 import { useSequencer } from '../hooks/useSequencer'
 import { playChordMidis, strum } from '../lib/audio/engine'
-import { degreePerString, voicingMidis } from '../lib/labels'
-import { chordLabel, getVoicings } from '../lib/music/chords'
+import { chordRootNames, voicingMidis } from '../lib/labels'
+import { getVoicings } from '../lib/music/chords'
 import { pc } from '../lib/music/notes'
 import { RHYTHM_PATTERNS } from '../lib/music/rhythms'
-import { MAJOR_SCALE_DEGREES, PROGRESSIONS } from '../lib/music/theory'
-import { TRIAD_QUALITIES } from '../lib/music/triads'
+import { MAJOR_SCALE_DEGREES, PROGRESSIONS, majorKeyChordNames } from '../lib/music/theory'
 
 const PROGRESSION_OPTIONS = PROGRESSIONS.map((p) => ({ id: p.id, label: p.style }))
 const PATTERN_OPTIONS = RHYTHM_PATTERNS.map((p) => ({ id: p.id, label: p.label }))
@@ -40,7 +39,7 @@ export default function JamPage() {
         const chordRoot = pc(root + degree.semitones)
         const voicing = getVoicings(instrument, chordRoot, degree.quality)[0]
         const midis = voicing ? voicingMidis(instrument.tuning, voicing.frets).filter((m) => m !== null) : []
-        return { root: chordRoot, roman: degree.roman, quality: degree.quality, voicing, midis, label: chordLabel(chordRoot, degree.quality, naming) }
+        return { roman: degree.roman, voicing, midis, label: majorKeyChordNames(root, naming)[di] }
       }),
     [progression, root, instrument, naming],
   )
@@ -91,9 +90,9 @@ export default function JamPage() {
           {chord.voicing && (
             <StrumBoard
               voicing={chord.voicing}
-              labels={degreePerString(instrument.tuning, chord.voicing.frets, chord.root, TRIAD_QUALITIES.find((q) => q.id === chord.quality)!)}
+              labels={chord.voicing.fingers?.map((f) => (f ? String(f) : null))}
               strumKey={strumKey}
-              className="mx-auto h-[min(250px,36svh)] w-full"
+              className="mx-auto h-[min(250px,36svh)] landscape:h-[min(300px,50svh)] w-full"
             />
           )}
         </section>
@@ -131,7 +130,7 @@ export default function JamPage() {
             }}
           />
           <ChipRow label="Rythmique" options={PATTERN_OPTIONS} value={patternId} onChange={setPatternId} />
-          <RootPicker root={root} onChange={setRoot} label="Tonalité" />
+          <RootPicker root={root} names={chordRootNames('maj', naming)} onChange={setRoot} label="Tonalité" />
         </section>
       </div>
     </>
