@@ -1,4 +1,5 @@
-import { pc, type PitchClass } from './notes'
+import { pc, type NoteNaming, type PitchClass } from './notes'
+import { spelledNames } from './spelling'
 import type { Instrument } from '../instruments/types'
 import type { FretValue } from './chordShapes'
 
@@ -6,15 +7,20 @@ export interface TriadQuality {
   id: string
   label: string
   symbol: string
+  degrees: [string, string, string]
   intervals: [number, number, number]
 }
 
 export const TRIAD_QUALITIES: TriadQuality[] = [
-  { id: 'maj', label: 'Majeure', symbol: '', intervals: [0, 4, 7] },
-  { id: 'min', label: 'Mineure', symbol: 'm', intervals: [0, 3, 7] },
-  { id: 'dim', label: 'Diminuée', symbol: 'dim', intervals: [0, 3, 6] },
-  { id: 'aug', label: 'Augmentée', symbol: 'aug', intervals: [0, 4, 8] },
+  { id: 'maj', label: 'Majeure', symbol: '', degrees: ['1', '3', '5'], intervals: [0, 4, 7] },
+  { id: 'min', label: 'Mineure', symbol: 'm', degrees: ['1', 'b3', '5'], intervals: [0, 3, 7] },
+  { id: 'dim', label: 'Diminuée', symbol: 'dim', degrees: ['1', 'b3', 'b5'], intervals: [0, 3, 6] },
+  { id: 'aug', label: 'Augmentée', symbol: 'aug', degrees: ['1', '3', '#5'], intervals: [0, 4, 8] },
 ]
+
+export function triadToneNames(root: PitchClass, quality: TriadQuality, naming: NoteNaming = 'letters'): string[] {
+  return spelledNames(root, quality.degrees, naming)
+}
 
 export const INVERSION_LABELS = ['Fondamentale', '1er renversement', '2e renversement']
 
@@ -30,6 +36,9 @@ export function getStringSets(numStrings: number): [number, number, number][] {
   return sets
 }
 
+/** Root-position diminished triads on the low strings need 5 frets; nothing useful needs more. */
+const MAX_TRIAD_STRETCH = 4
+
 const cache = new Map<string, TriadVoicing | null>()
 
 export function findTriadVoicing(
@@ -40,7 +49,7 @@ export function findTriadVoicing(
   inversion: 0 | 1 | 2,
   maxFret = 15,
 ): TriadVoicing | null {
-  const key = `${instrument.id}-${root}-${quality.id}-${stringSet.join('')}-${inversion}`
+  const key = `${instrument.id}-${root}-${quality.id}-${stringSet.join('')}-${inversion}-${maxFret}`
   if (cache.has(key)) return cache.get(key)!
 
   const requiredPcs = quality.intervals.map((iv) => pc(root + iv))
@@ -64,12 +73,17 @@ export function findTriadVoicing(
           { midi: tuning[stringSet[1]] + f1, pc: p1 },
           { midi: tuning[stringSet[2]] + f2, pc: p2 },
         ]
+        // Close position only: all three notes within one octave.
+        const midis = pitches.map((p) => p.midi)
+        if (Math.max(...midis) - Math.min(...midis) >= 12) continue
         const lowest = pitches.reduce((a, b) => (b.midi < a.midi ? b : a))
         if (lowest.pc !== bassPc) continue
 
         const frets: [number, number, number] = [f0, f1, f2]
         const maxF = Math.max(f0, f1, f2)
-        const span = maxF - Math.min(f0, f1, f2)
+        const fretted = frets.filter((f) => f > 0)
+        const span = maxF - Math.min(...fretted, maxF)
+        if (span > MAX_TRIAD_STRETCH) continue
         if (!best || maxF < best.maxFret || (maxF === best.maxFret && span < best.span)) {
           best = { frets, maxFret: maxF, span }
         }
@@ -86,8 +100,8 @@ export function findTriadVoicing(
   stringSet.forEach((s, i) => {
     frets[s] = best!.frets[i]
   })
-  const fretted = best.frets.filter((f) => f > 0)
-  const baseFret = best.maxFret <= 4 ? 1 : (fretted.length ? Math.min(...fretted) : 1)
+  const frettedNotes = best.frets.filter((f) => f > 0)
+  const baseFret = best.maxFret <= 4 ? 1 : Math.min(...frettedNotes)
 
   const result: TriadVoicing = { frets, stringSet, baseFret }
   cache.set(key, result)
